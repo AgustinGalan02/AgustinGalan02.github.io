@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Electromagnetismo I — Simulador Multiple Choice (Floyd)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cobalt: {
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            },
+            amber: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Ajustes de legibilidad para símbolos eléctricos y scrollbars */
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+    .formula-badge {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Ajustes tipográficos para KaTeX y subíndices/superíndices */
+    .katex {
+      font-size: 1.1em !important;
+      line-height: 1.45 !important;
+    }
+    .option-btn .katex {
+      font-size: 1.12em !important;
+    }
+    .katex-display {
+      margin: 0.35em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .option-text-wrap {
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    sub, sup {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+    sup {
+      top: -0.45em;
+    }
+    sub {
+      bottom: -0.22em;
+    }
+    /* Transición suave para tarjetas y opciones */
+    .card-hover {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cobalt-500 selection:text-white">
+
+  <!-- Barra de navegación superior -->
+  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="goToMenu()">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cobalt-600 to-blue-800 flex items-center justify-center shadow-lg shadow-cobalt-600/20 border border-cobalt-400/30">
+          <!-- Icono de circuito / inductancia -->
+          <svg class="w-6 h-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg tracking-tight text-white leading-tight">Electromagnetismo I</h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Repasos de Sección • T. Floyd — Principios de Circuitos Eléctricos</p>
+        </div>
+      </div>
+
+      <div id="header-actions" class="flex items-center gap-3">
+        <span class="hidden md:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+          Banco: <strong id="total-bank-badge" class="ml-1 text-cobalt-400">0</strong> preguntas
+        </span>
+        <button id="btn-back-menu" onclick="goToMenu()" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          ← Menú de Capítulos
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== VISTA 1: MENÚ DE SELECCIÓN DE CAPÍTULOS ==================== -->
+    <section id="view-menu" class="space-y-6">
+      <!-- Encabezado y controles globales -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 mb-2">
+              CONFIGURACIÓN DEL SIMULACRO
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Selecciona los capítulos a evaluar</h2>
+            <p class="text-sm text-slate-400 mt-1">
+              Elige uno, varios o todos los capítulos del temario. Tanto las preguntas como sus 4 opciones se mezclarán aleatoriamente en cada intento.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button onclick="selectAllChapters()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-cobalt-600/20 hover:bg-cobalt-600/30 text-cobalt-400 border border-cobalt-500/40 transition">
+              ✓ Seleccionar Todos
+            </button>
+            <button onclick="deselectAllChapters()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              ✕ Deseleccionar Todos
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de configuración de sesión -->
+        <div class="mt-6 pt-5 border-t border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="text-sm text-slate-300">
+              Capítulos seleccionados: <span id="selected-chapters-count" class="font-bold text-white">0</span> / 13
+              <span class="mx-2 text-slate-600">•</span>
+              Disponibles: <span id="available-questions-count" class="font-bold text-amber-400">0</span> preguntas
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div class="flex items-center gap-2 bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
+              <label for="question-limit" class="text-xs font-medium text-slate-400 whitespace-nowrap">Cantidad:</label>
+              <select id="question-limit" class="bg-transparent text-sm font-semibold text-white focus:outline-none cursor-pointer">
+                <option value="15" class="bg-slate-900">15 preguntas</option>
+                <option value="30" class="bg-slate-900" selected>30 preguntas</option>
+                <option value="50" class="bg-slate-900">50 preguntas</option>
+                <option value="all" class="bg-slate-900">Todas las seleccionadas</option>
+              </select>
+            </div>
+
+            <button id="btn-start-quiz" onclick="startQuiz()" disabled
+              class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cobalt-600 to-blue-600 hover:from-cobalt-500 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-cobalt-600/25 transition flex items-center justify-center gap-2">
+              <span>Iniciar Cuestionario</span>
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mensaje de alerta inline (sin usar alert()) -->
+      <div id="menu-warning" class="hidden p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm font-medium">
+        Por favor, selecciona al menos un capítulo del temario para comenzar el cuestionario.
+      </div>
+
+      <!-- Cuadrícula de tarjetas de capítulos -->
+      <div id="chapters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Se genera dinámicamente desde JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: CUESTIONARIO INTERACTIVO ==================== -->
+    <section id="view-quiz" class="hidden max-w-3xl mx-auto space-y-5">
+      <!-- Barra superior de progreso y estadísticas -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="quiz-progress-text" class="text-sm font-bold text-white">Pregunta 1 de 20</span>
+            <span id="quiz-chapter-tag" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-cobalt-500/15 text-cobalt-400 border border-cobalt-500/30">
+              Cap. 2 • Sección 2-1
+            </span>
+          </div>
+          <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+            <span class="text-emerald-400 flex items-center gap-1">
+              ✓ <span id="score-correct">0</span>
+            </span>
+            <span class="text-rose-400 flex items-center gap-1">
+              ✕ <span id="score-wrong">0</span>
+            </span>
+          </div>
+        </div>
+        <!-- Barra de progreso -->
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-cobalt-500 to-amber-400 transition-all duration-300" style="width: 5%"></div>
+        </div>
+      </div>
+
+      <!-- Tarjeta de pregunta -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl space-y-6">
+        <div>
+          <p id="question-text" class="text-base sm:text-lg font-semibold text-slate-100 leading-relaxed break-words">
+            Cargando pregunta...
+          </p>
+        </div>
+
+        <!-- Opciones A, B, C, D -->
+        <div id="options-container" class="space-y-3">
+          <!-- Se renderiza dinámicamente -->
+        </div>
+
+        <!-- Panel de retroalimentación y fórmula -->
+        <div id="feedback-box" class="hidden rounded-xl p-4 sm:p-5 border transition-all">
+          <div class="flex items-start gap-3">
+            <div id="feedback-icon" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm">
+              ✓
+            </div>
+            <div class="space-y-1.5 flex-1 min-w-0">
+              <h4 id="feedback-title" class="font-bold text-sm sm:text-base">¡Respuesta Correcta!</h4>
+              <p id="feedback-explanation" class="text-xs sm:text-sm text-slate-300 leading-relaxed option-text-wrap"></p>
+              <div id="feedback-formula-wrap" class="pt-1.5 hidden">
+                <div class="inline-block max-w-full px-3.5 py-2 rounded-lg bg-slate-950/90 border border-slate-700/80 text-amber-300 text-xs sm:text-sm leading-relaxed option-text-wrap" id="feedback-formula"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón Siguiente -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+          <button onclick="goToMenu()" class="text-xs sm:text-sm text-slate-400 hover:text-slate-200 transition py-2">
+            Abandonar intento
+          </button>
+          <button id="btn-next-question" onclick="nextQuestion()" disabled
+            class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-cobalt-600 hover:bg-cobalt-500 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2 shadow-md">
+            <span id="btn-next-label">Siguiente pregunta</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: RESULTADOS Y DESGLOSE ==================== -->
+    <section id="view-results" class="hidden max-w-4xl mx-auto space-y-6">
+      <!-- Resumen principal -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl text-center space-y-4">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-cobalt-500/15 text-cobalt-400 border border-cobalt-500/30">
+          Resultado del Cuestionario
+        </span>
+        <div class="flex flex-col items-center justify-center">
+          <div id="final-percentage" class="text-5xl sm:text-6xl font-extrabold text-white tracking-tight">0%</div>
+          <p id="final-grade-message" class="text-sm sm:text-base text-slate-300 mt-2 font-medium"></p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto pt-3">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <div class="text-xs text-slate-400">Total</div>
+            <div id="res-total" class="text-lg font-bold text-white">0</div>
+          </div>
+          <div class="bg-emerald-950/30 border border-emerald-800/40 rounded-xl p-3">
+            <div class="text-xs text-emerald-400">Correctas</div>
+            <div id="res-correct" class="text-lg font-bold text-emerald-400">0</div>
+          </div>
+          <div class="bg-rose-950/30 border border-rose-800/40 rounded-xl p-3">
+            <div class="text-xs text-rose-400">Incorrectas</div>
+            <div id="res-wrong" class="text-lg font-bold text-rose-400">0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
+          <button onclick="retrySameChapters()" class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-cobalt-600 hover:bg-cobalt-500 shadow-lg shadow-cobalt-600/25 transition">
+            ↻ Reintentar (Mezclado nuevo)
+          </button>
+          <button id="btn-retry-wrong" onclick="retryWrongQuestions()" class="hidden px-6 py-3 rounded-xl font-bold text-sm text-amber-950 bg-amber-400 hover:bg-amber-300 shadow-lg shadow-amber-500/20 transition">
+            ⚡ Repasar solo las falladas (<span id="wrong-retry-count">0</span>)
+          </button>
+          <button onclick="goToMenu()" class="px-6 py-3 rounded-xl font-bold text-sm text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            Elegir otros capítulos
+          </button>
+        </div>
+      </div>
+
+      <!-- Desglose por capítulo -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div>
+          <h3 class="text-lg font-bold text-white">Rendimiento por Capítulo</h3>
+          <p class="text-xs sm:text-sm text-slate-400">Identifica rápidamente qué capítulos del temario necesitas reforzar antes del examen.</p>
+        </div>
+        <div id="chapter-breakdown-list" class="space-y-3">
+          <!-- Desglose dinámico -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    Basado en los Repasos de Sección de <em>Principios de Circuitos Eléctricos</em> (Thomas L. Floyd) — Temario Electromagnetismo I
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. DEFINICIÓN DE LOS 13 CAPÍTULOS DEL TEMARIO
+    // =========================================================================
+    const CHAPTERS = [
+      { id: 2, title: "Voltaje, Corriente y Resistencia", sections: "Sec. 2-1 a 2-7" },
+      { id: 3, title: "Ley de Ohm", sections: "Sec. 3-1 a 3-5" },
+      { id: 4, title: "Energía y Potencia", sections: "Sec. 4-1 a 4-4" },
+      { id: 5, title: "Circuitos en Serie", sections: "Sec. 5-1 a 5-10" },
+      { id: 6, title: "Circuitos en Paralelo", sections: "Sec. 6-1 a 6-9" },
+      { id: 7, title: "Circuitos en Serie-Paralelo", sections: "Sec. 7-1 a 7-7" },
+      { id: 10, title: "Magnetismo y Electromagnetismo", sections: "Sec. 10-1 a 10-5" },
+      { id: 11, title: "Corriente y Voltaje Alternos", sections: "Sec. 11-1 a 11-6" },
+      { id: 12, title: "Capacitores", sections: "Sec. 12-1 a 12-8" },
+      { id: 13, title: "Inductores", sections: "Sec. 13-1 a 13-6" },
+      { id: 15, title: "Circuitos RC", sections: "Sec. 15-1 a 15-9" },
+      { id: 16, title: "Circuitos RL", sections: "Sec. 16-1 a 16-8" },
+      { id: 17, title: "Circuitos RLC y Resonancia", sections: "Sec. 17-1 a 17-7" }
+    ];
+
+    // =========================================================================
+    // 2. BANCO DE PREGUNTAS 100% TEÓRICO Y CONCEPTUAL (117 PREGUNTAS CON LATEX)
+    // =========================================================================
+    const QUESTIONS_BANK = [
+      // -------------------- CAPÍTULO 2 (9 PREGUNTAS) --------------------
+      {
+        chapter: 2, section: "2-1",
+        q: "¿Qué característica distingue a los electrones de valencia y cómo se convierten en electrones libres?",
+        options: [
+          "Están en la capa más externa con menor atracción nuclear y escapan al absorber energía externa",
+          "Están en la capa más cercana al núcleo y solo se liberan mediante fisión atómica",
+          "Tienen carga positiva y permanecen fijos en la estructura cristalina del conductor",
+          "Son exclusivos de los materiales aislantes cuando se someten a bajas temperaturas"
+        ],
+        answer: 0,
+        explanation: "Los electrones de la órbita exterior (capa de valencia) experimentan la menor fuerza de atracción del núcleo; al ganar energía térmica o eléctrica se desprenden como electrones libres.",
+        formula: ""
+      },
+      {
+        chapter: 2, section: "2-2",
+        q: "¿Cuál es el símbolo de la carga eléctrica, su unidad en el SI y qué establece la ley de las cargas?",
+        options: [
+          "Símbolo $Q$, unidad Coulomb ($\\text{C}$); cargas iguales se repelen y cargas opuestas se atraen",
+          "Símbolo $I$, unidad Ampere ($\\text{A}$); cargas iguales se atraen y cargas opuestas se repelen",
+          "Símbolo $V$, unidad Volt ($\\text{V}$); todas las cargas eléctricas se repelen entre sí",
+          "Símbolo $G$, unidad Siemens ($\\text{S}$); solo las cargas positivas ejercen fuerza eléctrica"
+        ],
+        answer: 0,
+        explanation: "La carga eléctrica ($Q$) se mide en coulombs ($\\text{C}$). La ley fundamental de la electrostática indica que cargas de igual signo se repelen y de distinto signo se atraen.",
+        formula: "$Q = \\dfrac{\\text{n}^\\circ\\text{ de electrones}}{6.25 \\times 10^{18}\\text{ electrones/C}}$"
+      },
+      {
+        chapter: 2, section: "2-3",
+        q: "¿Cómo se define formalmente el voltaje (diferencia de potencial) y cómo se expresa su fórmula fundamental?",
+        options: [
+          "Es la energía o trabajo por unidad de carga disponible para mover electrones: $V = \\dfrac{W}{Q}$",
+          "Es la rapidez con que fluye la carga por un punto de un conductor: $V = \\dfrac{Q}{t}$",
+          "Es la oposición que presenta un material al paso de electrones: $V = \\dfrac{1}{G}$",
+          "Es el producto de la carga total por el tiempo transcurrido: $V = Q \\cdot t$"
+        ],
+        answer: 0,
+        explanation: "El voltaje ($V$) es la diferencia de energía potencial por unidad de carga entre dos puntos, expresado en volts ($1\\text{ V} = 1\\text{ J/C}$).",
+        formula: "$V = \\dfrac{W}{Q} \\quad [\\text{Volts, V}]$"
+      },
+      {
+        chapter: 2, section: "2-3",
+        q: "¿Cómo se define la corriente eléctrica y cuál es su fórmula en función de la carga y el tiempo?",
+        options: [
+          "Es la velocidad o razón de flujo de la carga eléctrica por unidad de tiempo: $I = \\dfrac{Q}{t}$",
+          "Es la energía potencial acumulada entre dos terminales: $I = \\dfrac{W}{Q}$",
+          "Es la cantidad total de electrones estáticos en un aislante: $I = Q \\cdot t$",
+          "Es el recíproco de la resistencia eléctrica: $I = \\dfrac{1}{R}$"
+        ],
+        answer: 0,
+        explanation: "La corriente ($I$) mide cuántos coulombs de carga atraviesan una sección transversal de un conductor por cada segundo ($1\\text{ A} = 1\\text{ C/s}$).",
+        formula: "$I = \\dfrac{Q}{t} \\quad [\\text{Amperes, A}]$"
+      },
+      {
+        chapter: 2, section: "2-3",
+        q: "¿Qué es la conductancia ($G$), cuál es su unidad y cómo se relaciona con la resistencia ($R$)?",
+        options: [
+          "Es la facilidad con que se establece la corriente; se mide en siemens ($\\text{S}$) y es el recíproco de la resistencia: $G = \\dfrac{1}{R}$",
+          "Es la oposición al flujo de corriente; se mide en ohms ($\\Omega$) y es proporcional a la resistencia",
+          "Es la energía disipada por calor; se mide en watts ($\\text{W}$) y equivale a $R^2$",
+          "Es la capacidad de almacenar carga; se mide en farads ($\\text{F}$) y no depende de $R$"
+        ],
+        answer: 0,
+        explanation: "La conductancia mide qué tan fácilmente conduce un material y es matemáticamente el inverso de la resistencia: $G = \\dfrac{1}{R}$.",
+        formula: "$G = \\dfrac{1}{R} \\quad [\\text{Siemens, S}]$"
+      },
+      {
+        chapter: 2, section: "2-3",
+        q: "¿De qué factores físicos depende la resistencia eléctrica de un alambre conductor según la fórmula $R = \\dfrac{\\rho \\cdot l}{A}$?",
+        options: [
+          "Es directamente proporcional a la resistividad ($\\rho$) y a la longitud ($l$), e inversamente proporcional al área transversal ($A$)",
+          "Es inversamente proporcional a la longitud ($l$) y directamente proporcional al área transversal ($A$)",
+          "Depende únicamente del voltaje aplicado y no de las dimensiones físicas del conductor",
+          "Es directamente proporcional al área ($A$) e independiente del tipo de material ($\\rho$)"
+        ],
+        answer: 0,
+        explanation: "Un conductor más largo ofrece más colisiones (mayor $R$), mientras que uno más grueso (mayor área $A$) ofrece más espacio para el flujo (menor $R$).",
+        formula: "$R = \\dfrac{\\rho \\cdot l}{A}$"
+      },
+      {
+        chapter: 2, section: "2-5",
+        q: "¿Cuál es la diferencia estructural y funcional entre un potenciómetro y un reóstato?",
+        options: [
+          "El potenciómetro tiene 3 terminales y actúa como divisor de voltaje; el reóstato usa 2 terminales para variar corriente",
+          "El reóstato tiene 3 terminales y solo opera en CA; el potenciómetro es un resistor fijo",
+          "El potenciómetro regula únicamente corriente alterna y el reóstato almacena energía magnética",
+          "Ambos son resistores fijos que solo se diferencian por su tolerancia de color"
+        ],
+        answer: 0,
+        explanation: "Un potenciómetro posee dos extremos fijos y un cursor central (3 terminales) para dividir tensión; un reóstato se conecta con 2 terminales en serie para limitar corriente.",
+        formula: ""
+      },
+      {
+        chapter: 2, section: "2-6",
+        q: "¿Qué diferencia operativa existe entre un fusible y un cortacircuito (interruptor termomagnético) como dispositivos de protección?",
+        options: [
+          "El fusible funde su filamento y debe reemplazarse; el cortacircuito abre un mecanismo reutilizable que puede restablecerse",
+          "El fusible protege contra sobretensión y el cortacircuito contra baja corriente",
+          "El cortacircuito se destruye al actuar y el fusible se restablece presionando un botón",
+          "El fusible solo funciona en paralelo y el cortacircuito solo en corriente directa"
+        ],
+        answer: 0,
+        explanation: "Ambos interrumpen el circuito ante sobrecorriente, pero el fusible es de un solo uso (se funde) mientras que el cortacircuito es rearmable.",
+        formula: ""
+      },
+      {
+        chapter: 2, section: "2-7",
+        q: "¿Cómo deben conectarse en un circuito el amperímetro, el voltímetro y el óhmetro respectivamente?",
+        options: [
+          "Amperímetro en serie, voltímetro en paralelo, y óhmetro en paralelo con el componente desconectado y sin energía",
+          "Amperímetro en paralelo, voltímetro en serie, y óhmetro en serie con la fuente encendida",
+          "Los tres instrumentos deben conectarse siempre en paralelo con la fuente de alimentación",
+          "Los tres instrumentos deben intercalarse en serie dentro de la trayectoria cerrada"
+        ],
+        answer: 0,
+        explanation: "El amperímetro va en serie (baja resistencia interna), el voltímetro en paralelo (alta impedancia) y el óhmetro requiere aislar el resistor sin tensión aplicada.",
+        formula: ""
+      },
+
+      // -------------------- CAPÍTULO 3 (9 PREGUNTAS) --------------------
+      {
+        chapter: 3, section: "3-1",
+        q: "¿Qué establece exactamente el enunciado de la Ley de Ohm?",
+        options: [
+          "La corriente es directamente proporcional al voltaje e inversamente proporcional a la resistencia",
+          "El voltaje es inversamente proporcional a la corriente y directamente proporcional a la conductancia",
+          "La resistencia es directamente proporcional al voltaje e inversamente proporcional a la potencia",
+          "La corriente es directamente proporcional al cuadrado del voltaje y a la resistencia"
+        ],
+        answer: 0,
+        explanation: "Georg Simon Ohm estableció que $I = \\dfrac{V}{R}$: a mayor tensión mayor corriente, y a mayor resistencia menor corriente.",
+        formula: "$I = \\dfrac{V}{R}$"
+      },
+      {
+        chapter: 3, section: "3-1",
+        q: "¿Cuáles son las tres formas algebraicas equivalentes de expresar la Ley de Ohm?",
+        options: [
+          "$I = \\dfrac{V}{R}, \\quad V = I \\cdot R, \\quad R = \\dfrac{V}{I}$",
+          "$I = V \\cdot R, \\quad V = \\dfrac{I}{R}, \\quad R = \\dfrac{I}{V}$",
+          "$I = \\dfrac{R}{V}, \\quad V = I^2 \\cdot R, \\quad R = V \\cdot I$",
+          "$I = \\dfrac{V}{R^2}, \\quad V = \\dfrac{R}{I}, \\quad R = \\dfrac{V}{I^2}$"
+        ],
+        answer: 0,
+        explanation: "Despejando cada variable de la ecuación fundamental obtenemos $I = \\dfrac{V}{R}$ (corriente), $V = I \\cdot R$ (voltaje) y $R = \\dfrac{V}{I}$ (resistencia).",
+        formula: "$I = \\dfrac{V}{R} \\quad | \\quad V = I \\cdot R \\quad | \\quad R = \\dfrac{V}{I}$"
+      },
+      {
+        chapter: 3, section: "3-1",
+        q: "¿Por qué se dice que la relación entre corriente y voltaje en un resistor fijo es 'lineal'?",
+        options: [
+          "Porque al graficar $I$ contra $V$ se obtiene una línea recta cuya pendiente constante es $\\dfrac{1}{R}$ (conductancia)",
+          "Porque la corriente permanece constante aunque el voltaje cambie de polaridad",
+          "Porque al duplicar el voltaje la corriente aumenta cuatro veces en forma parabólica",
+          "Porque un resistor solo conduce corriente en una sola dirección lineal"
+        ],
+        answer: 0,
+        explanation: "En un dispositivo óhmico lineal, cualquier incremento porcentual en $V$ produce exactamente el mismo incremento porcentual en $I$, trazando una recta de pendiente $G = \\dfrac{1}{R}$.",
+        formula: "$\\text{Pendiente} = \\dfrac{\\Delta I}{\\Delta V} = \\dfrac{1}{R} = G$"
+      },
+      {
+        chapter: 3, section: "3-1",
+        q: "Si en un circuito resistivo el voltaje de la fuente se mantiene constante y la resistencia se reduce a la mitad, ¿qué sucede con la corriente?",
+        options: [
+          "La corriente se duplica",
+          "La corriente se reduce a la mitad",
+          "La corriente permanece sin cambios",
+          "La corriente se cuadruplica"
+        ],
+        answer: 0,
+        explanation: "Debido a la relación inversa entre corriente y resistencia ($I = \\dfrac{V}{R}$), dividir $R$ entre 2 multiplica la corriente por 2.",
+        formula: "$I' = \\dfrac{V}{R/2} = 2\\left(\\dfrac{V}{R}\\right) = 2I$"
+      },
+      {
+        chapter: 3, section: "3-1",
+        q: "Si en un circuito simple se duplica el voltaje aplicado y simultáneamente se reduce a la mitad la resistencia, ¿qué ocurre con la corriente?",
+        options: [
+          "La corriente se cuadruplica (aumenta 4 veces)",
+          "La corriente permanece igual porque ambos cambios se cancelan",
+          "La corriente se duplica",
+          "La corriente se reduce a un cuarto"
+        ],
+        answer: 0,
+        explanation: "Duplicar $V$ duplica $I$, y reducir $R$ a la mitad vuelve a duplicar $I$; el efecto combinado es $2 \\times 2 = 4$ veces la corriente original.",
+        formula: "$I' = \\dfrac{2V}{R/2} = 4\\left(\\dfrac{V}{R}\\right) = 4I$"
+      },
+      {
+        chapter: 3, section: "3-1",
+        q: "¿Qué forma tiene la gráfica de corriente ($I$) en función de la resistencia ($R$) cuando el voltaje se mantiene constante?",
+        options: [
+          "Una curva hiperbólica decreciente (relación inversa no lineal)",
+          "Una línea recta ascendente que parte del origen",
+          "Una línea horizontal paralela al eje de resistencia",
+          "Una parábola cóncava hacia abajo que cruza el eje X"
+        ],
+        answer: 0,
+        explanation: "Al ser $I = \\dfrac{V}{R}$ con $V$ constante, $I$ disminuye de forma hiperbólica conforme crece $R$.",
+        formula: "$I = \\dfrac{V}{R} \\quad (V = \\text{constante})$"
+      },
+      {
+        chapter: 3, section: "3-1",
+        q: "Si se duplica tanto el voltaje aplicado como el valor de la resistencia de un circuito, ¿qué le sucede a la corriente?",
+        options: [
+          "Permanece exactamente igual",
+          "Se duplica",
+          "Se cuadruplica",
+          "Se reduce a la mitad"
+        ],
+        answer: 0,
+        explanation: "Al multiplicar numerador y denominador por 2 en $I' = \\dfrac{2V}{2R}$, el factor 2 se cancela y la corriente no varía.",
+        formula: "$I' = \\dfrac{2V}{2R} = \\dfrac{V}{R} = I$"
+      },
+      {
+        chapter: 3, section: "3-5",
+        q: "¿En qué consisten las tres etapas del método APM utilizado para la localización sistemática de fallas?",
+        options: [
+          "Análisis (entender cómo debe operar el circuito), Planificación (decidir qué medir y dónde) y Medición (comprobar con instrumentos)",
+          "Aislamiento, Potenciación y Magnetización del circuito bajo prueba",
+          "Amperaje, Polaridad y Magnitud de la fuente de alimentación",
+          "Ajuste, Prueba y Mantenimiento preventivo de componentes pasivos"
+        ],
+        answer: 0,
+        explanation: "Floyd propone el enfoque APM: Analizar el funcionamiento esperado, Planificar la estrategia de prueba y Medir para aislar la falla.",
+        formula: ""
+      },
+      {
+        chapter: 3, section: "3-5",
+        q: "¿En qué consiste la técnica de 'división a la mitad' durante la localización de fallas en un sistema o circuito en serie?",
+        options: [
+          "Medir en el punto medio del circuito para descartar la mitad sana y repetir el proceso hasta aislar la falla",
+          "Reducir el voltaje de la fuente a la mitad para evitar dañar los resistores",
+          "Dividir todas las resistencias entre dos para recalcular la corriente total",
+          "Desconectar la mitad de las fuentes de alimentación del tablero"
+        ],
+        answer: 0,
+        explanation: "La división a la mitad permite localizar rápidamente un punto abierto o en corto reduciendo el área de búsqueda en un $50\\%$ en cada medición.",
+        formula: ""
+      },
+
+      // -------------------- CAPÍTULO 4 (9 PREGUNTAS) --------------------
+      {
+        chapter: 4, section: "4-1",
+        q: "¿Cuál es la diferencia conceptual entre energía ($W$) y potencia ($P$)?",
+        options: [
+          "Energía es la capacidad para realizar trabajo (en joules); potencia es la rapidez con que se consume o transfiere energía (en watts)",
+          "Potencia es la carga acumulada en un conductor; energía es la oposición al movimiento de electrones",
+          "Energía se mide en watts y potencia se mide en kilowatts-hora",
+          "No hay diferencia; ambos términos son sinónimos exactos en física eléctrica"
+        ],
+        answer: 0,
+        explanation: "La energía ($W$) es el trabajo total realizado ($\\text{J}$), mientras que la potencia ($P = \\dfrac{W}{t}$) indica cuánta energía se utiliza por segundo ($1\\text{ W} = 1\\text{ J/s}$).",
+        formula: "$P = \\dfrac{W}{t} \\quad \\left[1\\text{ W} = \\dfrac{1\\text{ J}}{1\\text{ s}}\\right]$"
+      },
+      {
+        chapter: 4, section: "4-1",
+        q: "¿Cómo se define un watt ($\\text{W}$) en términos de energía y tiempo?",
+        options: [
+          "Es la potencia consumida cuando se utiliza un joule de energía en un segundo ($1\\text{ W} = \\dfrac{1\\text{ J}}{1\\text{ s}}$)",
+          "Es la energía necesaria para mover un coulomb de carga a través de un ohm",
+          "Es la corriente producida por un volt aplicado a una conductancia de un siemens",
+          "Es la cantidad de calor necesaria para elevar un grado la temperatura de un resistor"
+        ],
+        answer: 0,
+        explanation: "Un watt equivale exactamente a una tasa de transferencia o consumo energético de 1 joule por segundo.",
+        formula: "$1\\text{ W} = \\dfrac{1\\text{ J}}{1\\text{ s}}$"
+      },
+      {
+        chapter: 4, section: "4-1",
+        q: "¿Qué magnitud física se mide en kilowatts-hora ($\\text{kWh}$) en las facturas de suministro eléctrico?",
+        options: [
+          "Energía eléctrica consumida (potencia multiplicada por tiempo)",
+          "Potencia instantánea máxima demandada",
+          "Corriente eficaz acumulada por hora",
+          "Voltaje eficaz entregado por la red"
+        ],
+        answer: 0,
+        explanation: "Dado que $W = P \\cdot t$, multiplicar una potencia en $\\text{kW}$ por un tiempo en horas ($\\text{h}$) da como resultado una unidad de energía ($\\text{kWh}$).",
+        formula: "$W = P \\cdot t$"
+      },
+      {
+        chapter: 4, section: "4-2",
+        q: "¿Cuáles son las tres formas equivalentes de la Ley de Watt para calcular la potencia disipada en un resistor?",
+        options: [
+          "$P = V \\cdot I, \\quad P = I^2 \\cdot R, \\quad P = \\dfrac{V^2}{R}$",
+          "$P = \\dfrac{V}{I}, \\quad P = I \\cdot R^2, \\quad P = V \\cdot R^2$",
+          "$P = \\dfrac{I}{V}, \\quad P = V^2 \\cdot R, \\quad P = \\dfrac{I^2}{R}$",
+          "$P = V + I, \\quad P = I \\cdot R, \\quad P = \\dfrac{V}{R}$"
+        ],
+        answer: 0,
+        explanation: "Combinando $P = V \\cdot I$ con la Ley de Ohm se obtienen $P = I^2 \\cdot R$ y $P = \\dfrac{V^2}{R}$.",
+        formula: "$P = V \\cdot I = I^2 \\cdot R = \\dfrac{V^2}{R}$"
+      },
+      {
+        chapter: 4, section: "4-2",
+        q: "Si la corriente a través de un resistor de valor fijo se duplica, ¿qué ocurre con la potencia disipada en él?",
+        options: [
+          "La potencia se cuadruplica (aumenta 4 veces)",
+          "La potencia se duplica",
+          "La potencia permanece constante",
+          "La potencia se reduce a la mitad"
+        ],
+        answer: 0,
+        explanation: "Como $P = I^2 \\cdot R$, la potencia varía con el cuadrado de la corriente: $(2I)^2 \\cdot R = 4(I^2 \\cdot R)$.",
+        formula: "$P' = (2I)^2 \\cdot R = 4(I^2 \\cdot R) = 4P$"
+      },
+      {
+        chapter: 4, section: "4-3",
+        q: "¿Qué representa la potencia nominal (en watts) especificada por el fabricante de un resistor?",
+        options: [
+          "La cantidad máxima de potencia que el resistor puede disipar en forma de calor sin dañarse ni alterarse",
+          "La potencia mínima necesaria para que el resistor comience a conducir corriente",
+          "El valor de resistencia medido a temperatura ambiente de $25\\,^\\circ\\text{C}$",
+          "La eficiencia porcentual con la que convierte calor en energía eléctrica"
+        ],
+        answer: 0,
+        explanation: "Superar la potencia nominal provoca sobrecalentamiento y destrucción térmica del componente; por seguridad se elige un valor nominal mayor al disipado.",
+        formula: ""
+      },
+      {
+        chapter: 4, section: "4-3",
+        q: "¿Cómo se relaciona el tamaño físico de un resistor fijo con su potencia nominal?",
+        options: [
+          "A mayor tamaño físico (mayor área superficial), mayor es su capacidad de disipación térmica y mayor su potencia nominal",
+          "A menor tamaño físico, mayor potencia nominal puede soportar",
+          "El tamaño físico determina únicamente el valor en ohms y no los watts",
+          "Todos los resistores tienen el mismo tamaño físico independientemente de su potencia"
+        ],
+        answer: 0,
+        explanation: "Una mayor superficie externa permite evacuar más calor hacia el aire circundante sin alcanzar temperaturas destructivas.",
+        formula: ""
+      },
+      {
+        chapter: 4, section: "4-4",
+        q: "¿Por qué se produce una caída de voltaje a través de un resistor cuando circula corriente por él?",
+        options: [
+          "Porque los electrones libres chocan con los átomos del material y ceden parte de su energía potencial convirtiéndola en calor",
+          "Porque el resistor destruye electrones libres reduciendo la corriente a la salida",
+          "Porque el resistor almacena carga magnética en su núcleo",
+          "Porque la resistencia aumenta infinitamente al circular electrones"
+        ],
+        answer: 0,
+        explanation: "Las colisiones atómicas transforman energía eléctrica en calor, generando una disminución de potencial (caída de voltaje) entre entrada y salida.",
+        formula: ""
+      },
+      {
+        chapter: 4, section: "4-4",
+        q: "¿Cuál es la polaridad de la caída de voltaje en un resistor respecto al sentido de la corriente convencional?",
+        options: [
+          "Positiva ($+$) en el terminal por donde entra la corriente y negativa ($-$) en el terminal por donde sale",
+          "Negativa ($-$) en el terminal por donde entra la corriente y positiva ($+$) en el terminal por donde sale",
+          "La polaridad es siempre negativa en ambos extremos respecto a tierra",
+          "Los resistores no presentan polaridad de caída de tensión en corriente directa"
+        ],
+        answer: 0,
+        explanation: "La corriente convencional fluye de mayor potencial ($+$) a menor potencial ($-$) a través de cualquier carga resistiva.",
+        formula: ""
+      },
+
+      // -------------------- CAPÍTULO 5 (9 PREGUNTAS) --------------------
+      {
+        chapter: 5, section: "5-1",
+        q: "¿Cómo se identifica estructuralmente un circuito eléctrico en serie?",
+        options: [
+          "Los componentes están conectados uno tras otro formando una única trayectoria cerrada para la corriente",
+          "Todos los componentes comparten exactamente los mismos dos nodos de conexión",
+          "El voltaje de la fuente aparece íntegro en cada componente individual",
+          "La corriente se bifurca en tantas ramas como resistores existan"
+        ],
+        answer: 0,
+        explanation: "La condición definitoria de un circuito en serie es que existe un solo camino posible para el flujo de carga.",
+        formula: ""
+      },
+      {
+        chapter: 5, section: "5-2",
+        q: "¿Cómo se comporta la corriente eléctrica en los distintos puntos de un circuito en serie?",
+        options: [
+          "Es exactamente la misma en todos los puntos y componentes del circuito",
+          "Disminuye progresivamente a medida que atraviesa cada resistor",
+          "Es mayor en el resistor de mayor valor óhmico y menor en el más pequeño",
+          "Es máxima al salir de la fuente y cero al regresar a la terminal negativa"
+        ],
+        answer: 0,
+        explanation: "Al no haber bifurcaciones ni acumulación de carga, la misma corriente circula por toda la malla única.",
+        formula: "$I_T = I_1 = I_2 = \\dots = I_n$"
+      },
+      {
+        chapter: 5, section: "5-3",
+        q: "¿Cómo se determina la resistencia total ($R_T$) de un circuito en serie y cómo se simplifica si hay $n$ resistores iguales de valor $R$?",
+        options: [
+          "$R_T$ es la suma de todos los resistores ($R_T = R_1 + R_2 + \\dots + R_n$); si son iguales, $R_T = n \\cdot R$",
+          "$R_T$ es el recíproco de la suma de recíprocos ($\\dfrac{1}{R_T} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2} + \\dots$); si son iguales, $R_T = \\dfrac{R}{n}$",
+          "$R_T$ es siempre menor que el resistor más pequeño de la cadena",
+          "$R_T$ es igual al promedio aritmético de los resistores conectados"
+        ],
+        answer: 0,
+        explanation: "Cada resistor en serie añade oposición adicional al único camino de corriente, sumándose directamente.",
+        formula: "$R_T = R_1 + R_2 + \\dots + R_n \\quad | \\quad R_T = n \\cdot R$"
+      },
+      {
+        chapter: 5, section: "5-5",
+        q: "¿Cómo se obtiene el voltaje total equivalente cuando se conectan varias fuentes de voltaje en serie?",
+        options: [
+          "Se suman algebraicamente: se suman las que tienen la misma polaridad y se restan las de polaridad opuesta",
+          "El voltaje total es siempre igual al de la fuente de mayor valor",
+          "Se promedian los valores de todas las fuentes conectadas",
+          "Las fuentes en serie nunca pueden conectarse con polaridades opuestas"
+        ],
+        answer: 0,
+        explanation: "El voltaje total de fuentes en serie es la suma algebraica considerando el sentido de cada fuente.",
+        formula: "$V_{S(\\text{tot})} = V_1 \\pm V_2 \\pm \\dots \\pm V_n$"
+      },
+      {
+        chapter: 5, section: "5-6",
+        q: "¿Cuáles son las dos formas equivalentes de enunciar la Ley del Voltaje de Kirchhoff (LVK)?",
+        options: [
+          "(1) La suma de las caídas de voltaje en un lazo cerrado es igual al voltaje de fuente; (2) La suma algebraica de todos los voltajes alrededor de una trayectoria cerrada es cero",
+          "(1) La corriente que entra a un nodo es igual a la que sale; (2) El voltaje en paralelo es constante",
+          "(1) La potencia total es igual al voltaje al cuadrado; (2) La suma de resistencias en serie es cero",
+          "(1) El voltaje en cada resistor es igual a $V_S$; (2) La suma de corrientes en serie es cero"
+        ],
+        answer: 0,
+        explanation: "LVK establece la conservación de la energía en una malla cerrada: $\\sum V_{\\text{caídas}} = V_S$, o bien $\\sum V_{\\text{malla}} = 0$.",
+        formula: "$V_S = V_1 + V_2 + \\dots + V_n \\quad | \\quad \\sum V = 0$"
+      },
+      {
+        chapter: 5, section: "5-7",
+        q: "¿Cuál es la fórmula del divisor de voltaje para hallar la caída $V_x$ en un resistor $R_x$ dentro de un circuito en serie?",
+        options: [
+          "$V_x = \\left(\\dfrac{R_x}{R_T}\\right) \\cdot V_S$",
+          "$V_x = \\left(\\dfrac{R_T}{R_x}\\right) \\cdot V_S$",
+          "$V_x = \\dfrac{R_x \\cdot R_T}{V_S}$",
+          "$V_x = \\dfrac{V_S}{R_x + R_T}$"
+        ],
+        answer: 0,
+        explanation: "En un divisor de voltaje en serie, la tensión en cualquier resistor es proporcional a la fracción que representa su resistencia respecto a $R_T$.",
+        formula: "$V_x = \\left(\\dfrac{R_x}{R_T}\\right) \\cdot V_S$"
+      },
+      {
+        chapter: 5, section: "5-8",
+        q: "¿Cómo se calcula la potencia total ($P_T$) disipada en un circuito resistivo en serie?",
+        options: [
+          "Es la suma de las potencias disipadas por cada resistor individual: $P_T = P_1 + P_2 + \\dots + P_n = I^2 \\cdot R_T$",
+          "Es igual a la potencia del resistor de mayor valor únicamente",
+          "Se calcula dividiendo la potencia de la fuente entre el número de resistores",
+          "Es igual a la suma de las potencias dividida entre $R_T$"
+        ],
+        answer: 0,
+        explanation: "La potencia total entregada por la fuente siempre equivale a la suma aritmética de las potencias individuales de todas las cargas.",
+        formula: "$P_T = P_1 + P_2 + \\dots + P_n = I^2 \\cdot R_T$"
+      },
+      {
+        chapter: 5, section: "5-10",
+        q: "Si ocurre una falla de 'circuito abierto' (por ejemplo, un resistor se quema y se abre) en un circuito en serie, ¿qué ocurre con la corriente y con el voltaje en la abertura?",
+        options: [
+          "La corriente cae a cero ($I = 0\\text{ A}$) en todo el circuito y el voltaje total de la fuente ($V_S$) aparece entre los extremos de la abertura",
+          "La corriente aumenta al máximo y el voltaje en la abertura es de $0\\text{ V}$",
+          "La corriente sigue circulando por los demás resistores y en la abertura cae $\\dfrac{V_S}{2}$",
+          "Todos los resistores sanos conservan su caída de voltaje normal"
+        ],
+        answer: 0,
+        explanation: "Al abrirse el único camino de corriente, $I = 0\\text{ A}$; sin corriente no hay caída $I \\cdot R$ en los resistores sanos, por lo que todo $V_S$ aparece en el componente abierto.",
+        formula: "$I = 0\\text{ A} \\quad ; \\quad V_{\\text{abierto}} = V_S$"
+      },
+      {
+        chapter: 5, section: "5-10",
+        q: "Si un resistor de un circuito en serie sufre un 'cortocircuito' accidental, ¿qué ocurre con la resistencia total, la corriente y el voltaje a través del componente en corto?",
+        options: [
+          "$R_T$ disminuye, la corriente total aumenta y el voltaje a través del componente en corto es $0\\text{ V}$",
+          "$R_T$ aumenta a infinito, la corriente cae a $0\\text{ A}$ y el voltaje en el corto es $V_S$",
+          "Ni $R_T$ ni la corriente cambian, pero el voltaje en el corto se duplica",
+          "La corriente total disminuye a la mitad y el voltaje en el corto es igual a $V_S$"
+        ],
+        answer: 0,
+        explanation: "Un cortocircuito presenta resistencia prácticamente nula ($0\\,\\Omega$), por lo que $V = I \\cdot 0 = 0\\text{ V}$ en él, reduciendo $R_T$ y elevando la corriente del lazo.",
+        formula: "$V_{\\text{corto}} = 0\\text{ V}$"
+      },
+
+      // -------------------- CAPÍTULO 6 (9 PREGUNTAS) --------------------
+      {
+        chapter: 6, section: "6-1",
+        q: "¿Cómo se identifica un circuito en paralelo?",
+        options: [
+          "Dos o más componentes están conectados entre los mismos dos nodos, ofreciendo múltiples trayectorias independientes para la corriente",
+          "Los componentes se conectan uno después del otro en una única malla",
+          "La corriente que atraviesa cada componente es idéntica sin importar su valor",
+          "La resistencia total es igual a la suma directa de todas las ramas"
+        ],
+        answer: 0,
+        explanation: "En paralelo existen múltiples caminos independientes conectados entre un par común de nodos.",
+        formula: ""
+      },
+      {
+        chapter: 6, section: "6-2",
+        q: "¿Cómo se comporta el voltaje a través de cada rama en un circuito en paralelo?",
+        options: [
+          "El voltaje es exactamente el mismo en todas las ramas conectadas en paralelo e igual al voltaje aplicado entre los nodos",
+          "El voltaje se divide proporcionalmente al valor de cada resistencia",
+          "El voltaje es mayor en la rama de menor resistencia",
+          "La suma de los voltajes de cada rama es igual al voltaje de la fuente"
+        ],
+        answer: 0,
+        explanation: "Al compartir los mismos dos puntos de conexión (nodos), todas las ramas en paralelo tienen idéntica diferencia de potencial.",
+        formula: "$V_S = V_1 = V_2 = \\dots = V_n$"
+      },
+      {
+        chapter: 6, section: "6-3",
+        q: "¿Qué es un 'nodo' y qué establece la Ley de las Corrientes de Kirchhoff (LCK)?",
+        options: [
+          "Un nodo es una unión de dos o más componentes; LCK establece que la suma de corrientes que entran a un nodo es igual a la suma de corrientes que salen de él",
+          "Un nodo es una fuente de voltaje ideal; LCK establece que la suma de voltajes en un nodo es cero",
+          "Un nodo es un resistor de carga; LCK establece que la corriente es constante en todo el circuito",
+          "Un nodo es el punto de tierra; LCK establece que la corriente que sale de un nodo siempre es mayor que la que entra"
+        ],
+        answer: 0,
+        explanation: "Por conservación de la carga eléctrica, toda corriente que entra a una unión (nodo) debe salir de ella: $\\sum I_{\\text{entrada}} = \\sum I_{\\text{salida}}$ (o $\\sum I = 0$).",
+        formula: "$I_T = I_1 + I_2 + \\dots + I_n$"
+      },
+      {
+        chapter: 6, section: "6-4",
+        q: "¿Cuál es la relación entre la resistencia total equivalente ($R_T$) de un circuito en paralelo y los valores de sus ramas individuales?",
+        options: [
+          "$R_T$ siempre es menor que el valor de la resistencia más pequeña presente en el grupo en paralelo ($R_T < R_{\\text{mín}}$)",
+          "$R_T$ siempre es mayor que el valor de la resistencia más grande del grupo",
+          "$R_T$ es igual a la suma de todas las resistencias de las ramas",
+          "$R_T$ es igual al promedio de la resistencia mayor y la resistencia menor"
+        ],
+        answer: 0,
+        explanation: "Agregar ramas en paralelo aumenta la conductancia total ($G_T = G_1 + G_2 + \\dots$), haciendo que $R_T = \\dfrac{1}{G_T}$ sea siempre inferior a la menor rama.",
+        formula: "$\\dfrac{1}{R_T} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2} + \\dots + \\dfrac{1}{R_n} \\quad (R_T < R_{\\text{mín}})$"
+      },
+      {
+        chapter: 6, section: "6-4",
+        q: "¿Cuáles son las fórmulas especiales para calcular $R_T$ de (a) dos resistores en paralelo y (b) $n$ resistores iguales de valor $R$ en paralelo?",
+        options: [
+          "(a) $R_T = \\dfrac{R_1 \\cdot R_2}{R_1 + R_2}$ (producto sobre suma) $\\quad$ y $\\quad$ (b) $R_T = \\dfrac{R}{n}$",
+          "(a) $R_T = R_1 + R_2$ $\\quad$ y $\\quad$ (b) $R_T = n \\cdot R$",
+          "(a) $R_T = \\dfrac{R_1 + R_2}{R_1 \\cdot R_2}$ $\\quad$ y $\\quad$ (b) $R_T = \\dfrac{n}{R}$",
+          "(a) $R_T = \\sqrt{R_1 \\cdot R_2}$ $\\quad$ y $\\quad$ (b) $R_T = \\dfrac{R}{n^2}$"
+        ],
+        answer: 0,
+        explanation: "Para dos ramas se aplica producto sobre suma, y para $n$ ramas idénticas la resistencia total se divide entre $n$.",
+        formula: "$R_T = \\dfrac{R_1 \\cdot R_2}{R_1 + R_2} \\quad | \\quad R_T = \\dfrac{R}{n}$"
+      },
+      {
+        chapter: 6, section: "6-4",
+        q: "Si se conecta un resistor adicional en paralelo a un circuito paralelo existente alimentado por una fuente de voltaje constante, ¿qué ocurre con $R_T$ e $I_T$?",
+        options: [
+          "La resistencia total $R_T$ disminuye y la corriente total $I_T$ suministrada por la fuente aumenta",
+          "La resistencia total $R_T$ aumenta y la corriente total $I_T$ disminuye",
+          "Ni $R_T$ ni $I_T$ se ven afectados por la nueva rama",
+          "$R_T$ disminuye pero la corriente total $I_T$ permanece constante"
+        ],
+        answer: 0,
+        explanation: "Añadir una nueva trayectoria permite el paso de más corriente desde la fuente, reduciendo la resistencia equivalente total.",
+        formula: ""
+      },
+      {
+        chapter: 6, section: "6-7",
+        q: "¿Cómo se expresa la fórmula general del divisor de corriente para determinar la corriente $I_x$ en una rama $R_x$ de un circuito en paralelo?",
+        options: [
+          "$I_x = \\left(\\dfrac{R_T}{R_x}\\right) \\cdot I_T$",
+          "$I_x = \\left(\\dfrac{R_x}{R_T}\\right) \\cdot I_T$",
+          "$I_x = \\dfrac{R_x \\cdot R_T}{I_T}$",
+          "$I_x = \\dfrac{I_T}{R_x + R_T}$"
+        ],
+        answer: 0,
+        explanation: "La corriente se divide de manera inversamente proporcional a la resistencia de cada rama: la rama de menor resistencia lleva mayor corriente.",
+        formula: "$I_x = \\left(\\dfrac{R_T}{R_x}\\right) \\cdot I_T$"
+      },
+      {
+        chapter: 6, section: "6-8",
+        q: "¿Cómo se determina la potencia total disipada en un circuito en paralelo y cuál rama disipa mayor potencia?",
+        options: [
+          "$P_T$ es la suma de las potencias de todas las ramas ($P_T = P_1 + P_2 + \\dots + P_n$), y la rama de menor resistencia disipa la mayor potencia",
+          "$P_T$ es igual a la potencia de una sola rama, y la rama de mayor resistencia disipa más potencia",
+          "$P_T$ es el producto de las potencias individuales, y todas las ramas disipan igual potencia",
+          "$P_T$ es la suma de potencias dividida entre el número de nodos"
+        ],
+        answer: 0,
+        explanation: "Como $V$ es igual en todas las ramas y $P_x = \\dfrac{V_S^2}{R_x}$, la rama con menor resistencia $R_x$ absorbe más corriente y disipa mayor potencia.",
+        formula: "$P_T = P_1 + P_2 + \\dots + P_n \\quad ; \\quad P_x = \\dfrac{V_S^2}{R_x}$"
+      },
+      {
+        chapter: 6, section: "6-9",
+        q: "Si una de las ramas de un circuito en paralelo se abre (falla de circuito abierto), ¿qué sucede con el resto de las ramas?",
+        options: [
+          "La corriente en la rama abierta cae a $0\\text{ A}$, $R_T$ aumenta, $I_T$ disminuye, pero el voltaje y corriente en las ramas sanas no cambian (fuente ideal)",
+          "Todas las demás ramas dejan de conducir corriente inmediatamente",
+          "La corriente total $I_T$ aumenta abruptamente y quema la fuente",
+          "El voltaje en las ramas sanas se reduce proporcionalmente"
+        ],
+        answer: 0,
+        explanation: "En paralelo cada rama es independiente frente a una fuente de voltaje constante: la falla abierta solo anula la corriente de esa rama específica.",
+        formula: ""
+      },
+
+      // -------------------- CAPÍTULO 7 (9 PREGUNTAS) --------------------
+      {
+        chapter: 7, section: "7-1",
+        q: "¿Cómo se define un circuito resistivo en serie-paralelo?",
+        options: [
+          "Es una red eléctrica que combina grupos de componentes conectados en serie con grupos conectados en paralelo",
+          "Es un circuito en el que todos los componentes tienen el mismo valor óhmico",
+          "Es un circuito donde la corriente total pasa íntegramente por todas las resistencias",
+          "Es un arreglo exclusivo de fuentes de voltaje en paralelo con fuentes de corriente"
+        ],
+        answer: 0,
+        explanation: "Un circuito serie-paralelo integra trayectorias únicas (serie) y bifurcaciones compartidas (paralelo) dentro de la misma topología.",
+        formula: ""
+      },
+      {
+        chapter: 7, section: "7-2",
+        q: "¿Cuál es el procedimiento sistemático para calcular la resistencia total ($R_T$) de un circuito en serie-paralelo?",
+        options: [
+          "Identificar los subgrupos puros en serie y en paralelo, reducirlos paso a paso desde el extremo opuesto hacia la fuente hasta obtener un único resistor equivalente",
+          "Sumar todas las resistencias del circuito y dividir el resultado entre dos",
+          "Aplicar directamente producto sobre suma a todos los resistores simultáneamente",
+          "Comenzar reduciendo los componentes más cercanos a la fuente de alimentación"
+        ],
+        answer: 0,
+        explanation: "La simplificación progresiva de bloques serie y paralelo desde los extremos hacia los terminales de entrada permite hallar $R_T$ sin errores.",
+        formula: ""
+      },
+      {
+        chapter: 7, section: "7-3",
+        q: "¿Qué ocurre con el voltaje de salida de un divisor de voltaje resistivo cuando se le conecta una resistencia de carga ($R_L$) en paralelo con la salida?",
+        options: [
+          "El voltaje de salida disminuye debido al efecto de carga ($R_L$ en paralelo reduce la resistencia equivalente de la sección inferior)",
+          "El voltaje de salida aumenta porque se suma la resistencia de carga",
+          "El voltaje de salida permanece exactamente igual que sin carga",
+          "El voltaje de salida se vuelve siempre igual al voltaje total de la fuente"
+        ],
+        answer: 0,
+        explanation: "Conectar $R_L$ en paralelo con $R_2$ reduce la resistencia de esa rama ($R_2 \\parallel R_L < R_2$), disminuyendo la fracción de voltaje de salida.",
+        formula: "$V_{\\text{sal}} = \\left[ \\dfrac{R_2 \\parallel R_L}{R_1 + (R_2 \\parallel R_L)} \\right] \\cdot V_S$"
+      },
+      {
+        chapter: 7, section: "7-3",
+        q: "¿Qué condición debe cumplir la resistencia de carga ($R_L$) respecto a la resistencia de salida del divisor ($R_2$) para minimizar el efecto de carga (regla del 10%)?",
+        options: [
+          "$R_L$ debe ser al menos 10 veces mayor que $R_2$ ($R_L \\ge 10 \\cdot R_2$)",
+          "$R_L$ debe ser al menos 10 veces menor que $R_2$ ($R_L \\le 0.1 \\cdot R_2$)",
+          "$R_L$ debe ser exactamente igual a $R_2$",
+          "$R_L$ debe ser igual a $0\\,\\Omega$ (cortocircuito)"
+        ],
+        answer: 0,
+        explanation: "Cuando $R_L \\ge 10 \\cdot R_2$, el paralelo $(R_2 \\parallel R_L)$ es muy cercano a $R_2$ y la caída de tensión por carga es despreciable.",
+        formula: "$R_L \\ge 10 \\cdot R_2$"
+      },
+      {
+        chapter: 7, section: "7-4",
+        q: "¿Por qué la conexión de un voltímetro puede alterar ligeramente la medición en un circuito de muy alta resistencia (efecto de carga del voltímetro)?",
+        options: [
+          "Porque la resistencia interna del voltímetro queda en paralelo con el componente medido, reduciendo la resistencia equivalente de esa sección",
+          "Porque el voltímetro inyecta una corriente elevada que quema los resistores",
+          "Porque el voltímetro se conecta en serie y aumenta la resistencia total del lazo",
+          "Porque los voltímetros digitales tienen resistencia interna igual a cero"
+        ],
+        answer: 0,
+        explanation: "Si la impedancia de entrada del voltímetro no es mucho mayor que la resistencia del circuito bajo prueba, altera el divisor de voltaje.",
+        formula: ""
+      },
+      {
+        chapter: 7, section: "7-5",
+        q: "¿Por dónde debe comenzarse la simplificación de una 'red en escalera' (ladder network) para encontrar su resistencia total?",
+        options: [
+          "Por el extremo más alejado de la fuente, combinando alternadamente ramas en serie y en paralelo hacia la fuente",
+          "Por el resistor más cercano a la terminal positiva de la fuente",
+          "Por las ramas verticales centrales simultáneamente",
+          "Eliminando todas las ramas horizontales y sumando solo las verticales"
+        ],
+        answer: 0,
+        explanation: "En una red en escalera solo los dos últimos resistores del extremo opuesto a la fuente están en serie pura, permitiendo iniciar allí la reducción.",
+        formula: ""
+      },
+      {
+        chapter: 7, section: "7-6",
+        q: "¿Cuál es la condición de equilibrio de un Puente de Wheatstone y qué voltaje diferencial existe entre sus terminales de salida cuando está equilibrado?",
+        options: [
+          "La razón de resistencias de una rama es igual a la de la otra ($\\dfrac{R_1}{R_3} = \\dfrac{R_2}{R_4}$), y el voltaje de salida diferencial es exactamente $0\\text{ V}$",
+          "Todas las resistencias deben valer $0\\,\\Omega$ y el voltaje de salida es igual a $V_S$",
+          "La suma de las cuatro resistencias es cero y la corriente por el detector es máxima",
+          "$R_1 + R_2 = R_3 + R_4$ y el voltaje de salida es $\\dfrac{V_S}{2}$"
+        ],
+        answer: 0,
+        explanation: "En equilibrio ambos divisores producen el mismo potencial en los nodos de salida, dando $V_{\\text{sal}} = 0\\text{ V}$ e $I_{\\text{carga}} = 0\\text{ A}$.",
+        formula: "$\\dfrac{R_1}{R_3} = \\dfrac{R_2}{R_4} \\quad \\Longrightarrow \\quad V_{\\text{sal}} = 0\\text{ V}$"
+      },
+      {
+        chapter: 7, section: "7-6",
+        q: "¿Para qué se utiliza comúnmente un Puente de Wheatstone en condición desequilibrada?",
+        options: [
+          "Para medir magnitudes físicas (temperatura, presión, deformación) mediante sensores/transductores resistivos que generan un voltaje proporcional al desequilibrio",
+          "Para rectificar corriente alterna de alta tensión en corriente directa",
+          "Para almacenar energía magnética en sistemas trifásicos",
+          "Para multiplicar la frecuencia de un oscilador sinusoidal"
+        ],
+        answer: 0,
+        explanation: "Al colocar un transductor (termistor o galga extensiométrica) en una rama, cualquier cambio físico desequilibra el puente y produce un $V_{\\text{sal}}$ medible.",
+        formula: ""
+      },
+      {
+        chapter: 7, section: "7-7",
+        q: "En un circuito serie-paralelo, si una rama conectada en paralelo con otra sufre un cortocircuito, ¿qué sucede con el voltaje en la rama sana que está en paralelo con ella?",
+        options: [
+          "El voltaje cae a $0\\text{ V}$ en ambas ramas y toda la tensión de la fuente cae en los componentes en serie restantes",
+          "El voltaje en la rama sana se duplica",
+          "La rama sana absorbe el doble de su corriente normal",
+          "No ocurre ningún cambio en las ramas en paralelo"
+        ],
+        answer: 0,
+        explanation: "Un corto en paralelo fuerza a $0\\text{ V}$ la diferencia de potencial entre esos dos nodos, anulando la corriente en la rama paralela sana e incrementando $I_T$.",
+        formula: ""
+      },
+
+      // -------------------- CAPÍTULO 10 (9 PREGUNTAS) --------------------
+      {
+        chapter: 10, section: "10-1",
+        q: "¿Cómo se definen el flujo magnético ($\\Phi$) y la densidad de flujo magnético ($B$), y cuáles son sus unidades en el SI?",
+        options: [
+          "$\\Phi$ es el total de líneas de campo magnético en webers ($\\text{Wb}$); $B$ es el flujo por unidad de área perpendicular en teslas ($B = \\dfrac{\\Phi}{A}$)",
+          "$\\Phi$ es la fuerza magnetomotriz en amperes ($\\text{A}$); $B$ es la reluctancia en henrys ($\\text{H}$)",
+          "$\\Phi$ se mide en teslas ($\\text{T}$) y $B$ se mide en webers ($\\text{Wb}$)",
+          "$\\Phi$ es la oposición al campo magnético en ohms ($\\Omega$); $B$ es la permeabilidad en farads ($\\text{F}$)"
+        ],
+        answer: 0,
+        explanation: "La densidad de flujo magnético $B$ mide la concentración del campo magnético: $B = \\dfrac{\\Phi}{A}$ ($1\\text{ Tesla} = 1\\text{ Wb/m}^2$).",
+        formula: "$B = \\dfrac{\\Phi}{A} \\quad \\left[\\text{Tesla, } \\text{T} = \\dfrac{\\text{Wb}}{\\text{m}^2}\\right]$"
+      },
+      {
+        chapter: 10, section: "10-1",
+        q: "¿Qué ocurre con las líneas de fuerza magnéticas de un imán permanente y cómo interactúan sus polos?",
+        options: [
+          "Forman lazos cerrados que salen del polo norte hacia el polo sur por el exterior; polos iguales se repelen y polos opuestos se atraen",
+          "Nacen en el polo sur y terminan abruptamente en el polo norte sin cerrar trayectoria",
+          "Polos iguales se atraen y polos opuestos se repelen",
+          "Las líneas de flujo magnético se cruzan libremente entre sí"
+        ],
+        answer: 0,
+        explanation: "Las líneas de campo magnético nunca se cruzan, siempre forman bucles cerrados (de N a S fuera del imán y de S a N por dentro) y cumplen la ley de atracción/repulsión.",
+        formula: ""
+      },
+      {
+        chapter: 10, section: "10-2",
+        q: "¿Qué establece la analogía de la 'Ley de Ohm magnética' entre un circuito magnético y un circuito eléctrico?",
+        options: [
+          "El flujo magnético ($\\Phi$) es análogo a la corriente ($I$), la fuerza magnetomotriz ($\\mathcal{F}_m$) al voltaje ($V$) y la reluctancia ($\\mathcal{R}$) a la resistencia ($R$)",
+          "El flujo magnético ($\\Phi$) es análogo al voltaje ($V$), la reluctancia ($\\mathcal{R}$) a la conductancia ($G$) y $\\mathcal{F}_m$ a la potencia ($P$)",
+          "La permeabilidad ($\\mu$) es análoga a la resistencia ($R$) y el flujo ($\\Phi$) a la carga ($Q$)",
+          "No existe ninguna relación matemática análoga entre circuitos magnéticos y eléctricos"
+        ],
+        answer: 0,
+        explanation: "En magnetismo $\\Phi = \\dfrac{\\mathcal{F}_m}{\\mathcal{R}}$, exactamente igual que $I = \\dfrac{V}{R}$ en electricidad.",
+        formula: "$\\Phi = \\dfrac{\\mathcal{F}_m}{\\mathcal{R}} \\quad \\left(\\text{análoga a } I = \\dfrac{V}{R}\\right)$"
+      },
+      {
+        chapter: 10, section: "10-2",
+        q: "¿Cómo se define la fuerza magnetomotriz ($\\mathcal{F}_m$) producida por una bobina y cuál es su unidad?",
+        options: [
+          "Es la causa que establece el flujo magnético, igual al producto del número de vueltas por la corriente: $\\mathcal{F}_m = N \\cdot I$ [$\\text{At}$]",
+          "Es la oposición al flujo magnético: $\\mathcal{F}_m = \\dfrac{l}{\\mu \\cdot A}$ [$\\text{At/Wb}$]",
+          "Es la densidad de flujo dividida entre el área: $\\mathcal{F}_m = \\dfrac{B}{A}$ [$\\text{Tesla}$]",
+          "Es la energía almacenada en el núcleo: $\\mathcal{F}_m = \\dfrac{1}{2} L I^2$ [$\\text{Joules}$]"
+        ],
+        answer: 0,
+        explanation: "Al aumentar el número de espiras $N$ o la corriente $I$ aumenta proporcionalmente la fuerza magnetomotriz $\\mathcal{F}_m = N \\cdot I$ (ampere-vueltas).",
+        formula: "$\\mathcal{F}_m = N \\cdot I \\quad [\\text{At}]$"
+      },
+      {
+        chapter: 10, section: "10-2",
+        q: "¿Qué es la permeabilidad ($\\mu$) de un material y cómo influye en la reluctancia ($\\mathcal{R}$) de un núcleo magnético?",
+        options: [
+          "Es la facilidad con que un material permite establecer flujo magnético; a mayor permeabilidad, menor es la reluctancia: $\\mathcal{R} = \\dfrac{l}{\\mu \\cdot A}$",
+          "Es la oposición al campo magnético; a mayor permeabilidad, mayor es la reluctancia",
+          "Es el magnetismo residual tras retirar la corriente; no afecta la reluctancia",
+          "Es una constante idéntica para el aire, el hierro y el vacío"
+        ],
+        answer: 0,
+        explanation: "Los materiales ferromagnéticos (hierro, acero al silicio) tienen altísima permeabilidad $\\mu$, reduciendo drásticamente la reluctancia $\\mathcal{R}$.",
+        formula: "$\\mathcal{R} = \\dfrac{l}{\\mu \\cdot A}$"
+      },
+      {
+        chapter: 10, section: "10-2",
+        q: "¿Qué es la histéresis magnética y qué propiedad indica la 'retentividad' de un material ferromagnético?",
+        options: [
+          "Histéresis es el retraso de la densidad de flujo $B$ respecto a la fuerza magnetizante $H$; retentividad es la capacidad de conservar magnetismo residual al retirar $H$",
+          "Histéresis es la pérdida de resistencia óhmica por frío; retentividad es la conductividad eléctrica del cobre",
+          "Histéresis es la inversión automática de la corriente; retentividad es la reluctancia del vacío",
+          "Histéresis ocurre únicamente en el aire y retentividad en los dieléctricos"
+        ],
+        answer: 0,
+        explanation: "La curva $B$-$H$ muestra que al reducir $H$ a cero permanece una densidad de flujo remanente (retentividad); el área del lazo representa pérdida de energía por histéresis.",
+        formula: ""
+      },
+      {
+        chapter: 10, section: "10-2",
+        q: "Si se invierte el sentido de la corriente que circula por un electroimán (bobina), ¿qué sucede con su campo magnético?",
+        options: [
+          "Se invierten los polos norte y sur del electroimán (cambia la dirección de las líneas de flujo)",
+          "El campo magnético desaparece por completo",
+          "Los polos mantienen exactamente la misma orientación pero duplican su intensidad",
+          "La reluctancia del núcleo se vuelve infinita"
+        ],
+        answer: 0,
+        explanation: "Por la regla de la mano derecha, la polaridad magnética de una bobina depende directamente del sentido de circulación de la corriente.",
+        formula: ""
+      },
+      {
+        chapter: 10, section: "10-5",
+        q: "¿Qué establece la Ley de Faraday de la inducción electromagnética?",
+        options: [
+          "El voltaje inducido en una bobina es directamente proporcional al número de vueltas y a la rapidez de cambio del flujo magnético: $v_{\\text{ind}} = N \\dfrac{d\\Phi}{dt}$",
+          "Se induce voltaje únicamente cuando un conductor permanece inmóvil dentro de un campo magnético constante",
+          "El voltaje inducido es inversamente proporcional al número de espiras de la bobina",
+          "La corriente inducida es siempre independiente de la velocidad de variación del flujo"
+        ],
+        answer: 0,
+        explanation: "Para que exista inducción electromagnética debe haber cambio de flujo magnético en el tiempo ($\\dfrac{d\\Phi}{dt} \\neq 0$).",
+        formula: "$v_{\\text{ind}} = N \\cdot \\dfrac{d\\Phi}{dt}$"
+      },
+      {
+        chapter: 10, section: "10-5",
+        q: "¿Qué establece la Ley de Lenz respecto al sentido de la corriente y polaridad del voltaje inducido?",
+        options: [
+          "La corriente inducida crea un campo magnético que siempre se opone al cambio de flujo magnético que la produjo",
+          "El campo inducido siempre refuerza y acelera el movimiento del imán que lo genera",
+          "La polaridad inducida es siempre positiva independientemente del movimiento",
+          "La Ley de Lenz solo se aplica a resistores puros sin campo magnético"
+        ],
+        answer: 0,
+        explanation: "La Ley de Lenz refleja la conservación de la energía: la fem inducida se opone a la variación de flujo que la origina.",
+        formula: ""
+      },
+
+      // -------------------- CAPÍTULO 11 (9 PREGUNTAS) --------------------
+      {
+        chapter: 11, section: "11-1",
+        q: "¿Cómo se relacionan el período ($T$) y la frecuencia ($f$) de una onda sinusoidal?",
+        options: [
+          "Son recíprocos entre sí: $f = \\dfrac{1}{T}$ $\\quad$ y $\\quad$ $T = \\dfrac{1}{f}$",
+          "Son directamente proporcionales: $f = 2\\pi \\cdot T$",
+          "La frecuencia es el cuadrado del período: $f = T^2$",
+          "El período es independiente de la frecuencia de oscilación"
+        ],
+        answer: 0,
+        explanation: "El período $T$ (segundos) es la duración de un ciclo y la frecuencia $f$ (Hertz) es la cantidad de ciclos por segundo: $f = \\dfrac{1}{T}$.",
+        formula: "$f = \\dfrac{1}{T} \\quad | \\quad T = \\dfrac{1}{f}$"
+      },
+      {
+        chapter: 11, section: "11-1",
+        q: "¿Qué diferencia fundamental existe entre la corriente directa (CD) y la corriente alterna (CA)?",
+        options: [
+          "La CD fluye en un solo sentido constante, mientras que la CA invierte periódicamente su sentido y varía continuamente en amplitud",
+          "La CA solo fluye de positivo a negativo y la CD cambia de polaridad 60 veces por segundo",
+          "La CD no puede producir calor en un resistor y la CA sí",
+          "La CA tiene frecuencia cero y período infinito"
+        ],
+        answer: 0,
+        explanation: "Una señal alterna sinusoidal cambia periódicamente de magnitud y alterna entre semiciclos positivos y negativos.",
+        formula: ""
+      },
+      {
+        chapter: 11, section: "11-2",
+        q: "¿Cuál es la relación entre el valor pico ($V_p$), el valor pico a pico ($V_{pp}$) y el valor eficaz o RMS ($V_{\\text{rms}}$) de una onda sinusoidal pura?",
+        options: [
+          "$V_{pp} = 2V_p$ $\\quad$ y $\\quad$ $V_{\\text{rms}} = \\dfrac{V_p}{\\sqrt{2}} \\approx 0.707 \\cdot V_p$",
+          "$V_{pp} = 0.707 \\cdot V_p$ $\\quad$ y $\\quad$ $V_{\\text{rms}} = 2V_p$",
+          "$V_{pp} = V_p$ $\\quad$ y $\\quad$ $V_{\\text{rms}} = \\dfrac{2V_p}{\\pi}$",
+          "$V_{pp} = \\sqrt{2} \\cdot V_p$ $\\quad$ y $\\quad$ $V_{\\text{rms}} = \\dfrac{V_p}{2}$"
+        ],
+        answer: 0,
+        explanation: "En una sinusoide simétrica, $V_{pp}$ abarca ambos picos ($2V_p$) y el valor eficaz RMS equivale a $\\dfrac{V_p}{\\sqrt{2}} \\approx 0.707 \\cdot V_p$.",
+        formula: "$V_{pp} = 2V_p \\quad | \\quad V_{\\text{rms}} = \\dfrac{V_p}{\\sqrt{2}} \\approx 0.707 \\cdot V_p$"
+      },
+      {
+        chapter: 11, section: "11-2",
+        q: "¿Qué significado físico tiene el valor eficaz o RMS (Root Mean Square) de una corriente alterna?",
+        options: [
+          "Es el valor de corriente directa (CD) que produciría exactamente la misma disipación de calor (potencia) en una resistencia dada",
+          "Es el promedio aritmético de un ciclo completo de la onda sinusoidal (que es cero)",
+          "Es el valor instantáneo máximo alcanzado a los $45^\\circ$ del ciclo",
+          "Es la mitad del valor pico a pico de cualquier forma de onda"
+        ],
+        answer: 0,
+        explanation: "El valor RMS permite comparar directamente la capacidad de entrega de potencia térmica de una fuente de CA con una de CD.",
+        formula: ""
+      },
+      {
+        chapter: 11, section: "11-2",
+        q: "¿Cuánto vale el promedio de una onda sinusoidal sobre un ciclo completo y cuánto vale sobre un semiciclo (valor promedio $V_{\\text{prom}}$)?",
+        options: [
+          "Sobre un ciclo completo es $0\\text{ V}$; sobre un semiciclo es $V_{\\text{prom}} = \\dfrac{2V_p}{\\pi} \\approx 0.637 \\cdot V_p$",
+          "Sobre un ciclo completo es $0.707 \\cdot V_p$; sobre un semiciclo es $2V_p$",
+          "Sobre un ciclo completo es $V_p$; sobre un semiciclo es $\\dfrac{V_p}{2}$",
+          "Tanto en un ciclo completo como en un semiciclo vale $\\dfrac{V_p}{\\sqrt{2}}$"
+        ],
+        answer: 0,
+        explanation: "Como los semiciclos positivo y negativo son simétricos se anulan en un ciclo completo ($0\\text{ V}$); para medio ciclo $V_{\\text{prom}} = \\dfrac{2V_p}{\\pi} \\approx 0.637 \\cdot V_p$.",
+        formula: "$V_{\\text{prom(semiciclo)}} = \\dfrac{2V_p}{\\pi} \\approx 0.637 \\cdot V_p$"
+      },
+      {
+        chapter: 11, section: "11-3",
+        q: "¿Cómo se relacionan la velocidad angular ($\\omega$), la frecuencia ($f$) y el período ($T$) en radianes por segundo?",
+        options: [
+          "$\\omega = 2\\pi f = \\dfrac{2\\pi}{T} \\quad [\\text{rad/s}]$",
+          "$\\omega = \\dfrac{f}{2\\pi} \\quad [\\text{rad/s}]$",
+          "$\\omega = 360^\\circ \\cdot T \\quad [\\text{rad/s}]$",
+          "$\\omega = \\pi f^2 \\quad [\\text{rad/s}]$"
+        ],
+        answer: 0,
+        explanation: "Un ciclo completo corresponde a $2\\pi$ radianes; multiplicando por $f$ ciclos/segundo se obtiene la velocidad angular $\\omega = 2\\pi f = \\dfrac{2\\pi}{T}$.",
+        formula: "$\\omega = 2\\pi f = \\dfrac{2\\pi}{T}$"
+      },
+      {
+        chapter: 11, section: "11-3",
+        q: "¿Qué indica el 'ángulo de fase' ($\\phi$) entre dos ondas sinusoidales de la misma frecuencia?",
+        options: [
+          "El desplazamiento angular (adelanto o retraso) en grados o radianes entre los cruces por cero o picos de ambas ondas",
+          "La diferencia entre sus frecuencias fundamentales en hertz",
+          "La suma de sus valores pico a pico en volts",
+          "El ciclo de trabajo porcentual de una onda cuadrada"
+        ],
+        answer: 0,
+        explanation: "La onda que alcanza su pico o cruce positivo antes en el tiempo está 'adelantada' respecto a la otra.",
+        formula: "$v(t) = V_p \\sin(\\omega t \\pm \\phi)$"
+      },
+      {
+        chapter: 11, section: "11-5",
+        q: "¿Qué es un fasor y qué información codifica en el análisis de circuitos de CA?",
+        options: [
+          "Es un vector rotatorio cuya longitud representa la amplitud (pico o rms) y su ángulo representa la fase relativa de una onda sinusoidal",
+          "Es un componente electrónico que convierte ondas triangulares en sinusoidales",
+          "Es la resistencia interna de un generador de funciones",
+          "Es un gráfico de temperatura contra tiempo en un resistor"
+        ],
+        answer: 0,
+        explanation: "Los fasores simplifican la suma y resta de ondas sinusoidales de igual frecuencia transformándolas en operaciones vectoriales.",
+        formula: ""
+      },
+      {
+        chapter: 11, section: "11-6",
+        q: "¿Qué ocurre cuando se superpone un nivel de voltaje de CD (offset) a una señal sinusoidal de CA?",
+        options: [
+          "La onda sinusoidal se desplaza verticalmente hacia arriba o hacia abajo manteniendo su misma amplitud pico a pico y frecuencia",
+          "La frecuencia de la onda sinusoidal se duplica",
+          "La onda sinusoidal se transforma en una onda cuadrada",
+          "El componente de CD anula por completo la oscilación de CA"
+        ],
+        answer: 0,
+        explanation: "La componente de CD actúa como eje de referencia desplazado (valor promedio distinto de cero) alrededor del cual oscila la CA.",
+        formula: "$v_{\\text{total}}(t) = V_{\\text{CD}} + V_p \\sin(\\omega t)$"
+      },
+
+      // -------------------- CAPÍTULO 12 (9 PREGUNTAS) --------------------
+      {
+        chapter: 12, section: "12-1",
+        q: "¿Cómo está constituido físicamente un capacitor básico y en qué forma almacena energía?",
+        options: [
+          "Por dos placas conductoras paralelas separadas por un material aislante (dieléctrico); almacena energía en un campo eléctrico ($W = \\dfrac{1}{2}CV^2$)",
+          "Por un alambre enrollado alrededor de un núcleo de hierro; almacena energía en un campo magnético",
+          "Por dos semiconductores tipo P y N; almacena energía química",
+          "Por una película de carbón helicoidal; disipa energía únicamente como calor"
+        ],
+        answer: 0,
+        explanation: "Al aplicar voltaje se acumulan cargas opuestas en las placas creando un campo electrostático en el dieléctrico: $C = \\dfrac{Q}{V}$.",
+        formula: "$C = \\dfrac{Q}{V} \\quad [\\text{Farads, F}] \\quad | \\quad W = \\dfrac{1}{2}CV^2$"
+      },
+      {
+        chapter: 12, section: "12-1",
+        q: "¿Cómo influyen el área de las placas ($A$), la distancia entre ellas ($d$) y la permitividad del dieléctrico ($\\varepsilon$) en la capacitancia?",
+        options: [
+          "$C$ es directamente proporcional al área ($A$) y a la permitividad ($\\varepsilon$), e inversamente proporcional a la distancia ($d$): $C = \\dfrac{\\varepsilon_r \\varepsilon_0 A}{d}$",
+          "$C$ es directamente proporcional a la distancia ($d$) e inversamente proporcional al área ($A$)",
+          "$C$ disminuye al aumentar la constante dieléctrica del aislante",
+          "$C$ depende exclusivamente del grosor del alambre de conexión"
+        ],
+        answer: 0,
+        explanation: "Placas más grandes, menor separación y un dieléctrico de mayor permitividad incrementan la capacidad de almacenar carga.",
+        formula: "$C = \\dfrac{\\varepsilon_r \\cdot \\varepsilon_0 \\cdot A}{d}$"
+      },
+      {
+        chapter: 12, section: "12-3",
+        q: "¿Cómo se calcula la capacitancia total ($C_T$) de capacitores conectados en serie y en paralelo?",
+        options: [
+          "En serie se combinan mediante el recíproco ($\\dfrac{1}{C_T} = \\dfrac{1}{C_1} + \\dfrac{1}{C_2} + \\dots$); en paralelo se suman directamente ($C_T = C_1 + C_2 + \\dots$)",
+          "En serie se suman directamente y en paralelo se usa producto sobre suma",
+          "Tanto en serie como en paralelo se suman aritméticamente",
+          "En paralelo $C_T$ siempre es menor que el capacitor más pequeño"
+        ],
+        answer: 0,
+        explanation: "En serie aumenta la distancia efectiva entre placas extremas ($C_T$ disminuye); en paralelo se suman las áreas de placas ($C_T$ aumenta).",
+        formula: "$\\text{Serie: } \\dfrac{1}{C_T} = \\dfrac{1}{C_1} + \\dfrac{1}{C_2} + \\dots + \\dfrac{1}{C_n} \\quad | \\quad \\text{Paralelo: } C_T = C_1 + C_2 + \\dots + C_n$"
+      },
+      {
+        chapter: 12, section: "12-4",
+        q: "¿Cuál es la fórmula de la constante de tiempo ($\\tau$) de un circuito $RC$ y cuántas constantes de tiempo se requieren para considerar un capacitor cargado o descargado al $\\sim 100\\%$?",
+        options: [
+          "$\\tau = R \\cdot C$ [segundos], y se requieren $5$ constantes de tiempo ($5\\tau$) para alcanzar el estado estable ($>99\\%$)",
+          "$\\tau = \\dfrac{R}{C}$ [segundos], y se carga completamente en $1\\tau$",
+          "$\\tau = \\dfrac{C}{R}$ [segundos], y requiere $2\\tau$ para estabilizarse",
+          "$\\tau = 2\\pi R C$ [segundos], y requiere $10\\tau$ para cargarse"
+        ],
+        answer: 0,
+        explanation: "En $1\\tau$ el voltaje alcanza el $63.2\\%$ del cambio total, y tras $5\\tau$ alcanza el $99.3\\%$ (estado estacionario).",
+        formula: "$\\tau = R \\cdot C \\quad | \\quad t_{\\text{estable}} = 5\\tau$"
+      },
+      {
+        chapter: 12, section: "12-5",
+        q: "¿Cómo se comporta un capacitor ideal ante la corriente directa (CD) en el instante inicial de conexión ($t = 0^+$) y en estado estable ($t \\ge 5\\tau$)?",
+        options: [
+          "Inicialmente (descargado) actúa como un cortocircuito (máxima corriente de carga) y en estado estable actúa como un circuito abierto (bloquea la CD)",
+          "Inicialmente actúa como circuito abierto y en estado estable como cortocircuito",
+          "Bloquea la CD en todo momento desde $t = 0$ sin permitir corriente de carga",
+          "Conduce corriente directa constante indefinidamente en estado estable"
+        ],
+        answer: 0,
+        explanation: "Un capacitor se opone a cambios bruscos de voltaje: al inicio $v_C = 0\\text{ V}$ (corto) y al cargarse a $V_S$ la corriente cesa (abierto).",
+        formula: ""
+      },
+      {
+        chapter: 12, section: "12-6",
+        q: "¿Cuál es la fórmula de la reactancia capacitiva ($X_C$) y cómo varía al aumentar la frecuencia ($f$)?",
+        options: [
+          "$X_C = \\dfrac{1}{2\\pi f C}$; es inversamente proporcional a la frecuencia (al aumentar $f$, $X_C$ disminuye)",
+          "$X_C = 2\\pi f C$; es directamente proporcional a la frecuencia",
+          "$X_C = \\dfrac{1}{2\\pi f L}$; aumenta al subir la frecuencia",
+          "$X_C = \\dfrac{R}{2\\pi f C}$; es independiente de la capacitancia"
+        ],
+        answer: 0,
+        explanation: "A mayor frecuencia, el capacitor se carga y descarga más rápido permitiendo mayor flujo de corriente alterna (menor oposición $X_C$).",
+        formula: "$X_C = \\dfrac{1}{2\\pi f C} \\quad [\\text{Ohms, } \\Omega]$"
+      },
+      {
+        chapter: 12, section: "12-6",
+        q: "¿Cuál es la relación de fase entre la corriente ($i_C$) y el voltaje ($v_C$) en un capacitor ideal excitado con CA?",
+        options: [
+          "La corriente adelanta al voltaje en $90^\\circ$ (o el voltaje se retrasa $90^\\circ$ respecto a la corriente)",
+          "El voltaje adelanta a la corriente en $90^\\circ$",
+          "La corriente y el voltaje están exactamente en fase ($0^\\circ$)",
+          "Están desfasados exactamente $180^\\circ$"
+        ],
+        answer: 0,
+        explanation: "Dado que $i_C = C \\dfrac{dv_C}{dt}$, la corriente es máxima cuando el voltaje cruza por cero con pendiente máxima ($90^\\circ$ antes del pico de voltaje).",
+        formula: "$i_C = C \\cdot \\dfrac{dv_C}{dt}$"
+      },
+      {
+        chapter: 12, section: "12-7",
+        q: "¿Cuánto vale la potencia verdadera (activa) promedio disipada por un capacitor ideal en CA y cómo se denomina la potencia que intercambia con la fuente?",
+        options: [
+          "La potencia verdadera es $0\\text{ W}$; intercambia potencia reactiva ($Q_C$) medida en volt-amperes reactivos ($\\text{VAR}$)",
+          "La potencia verdadera es $V_{\\text{rms}} \\cdot I_{\\text{rms}}$ en watts; no existe potencia reactiva",
+          "Toda la energía se disipa como calor en el dieléctrico en watts",
+          "La potencia verdadera es máxima cuando el desfasaje es de $90^\\circ$"
+        ],
+        answer: 0,
+        explanation: "Durante un cuarto de ciclo absorbe energía para crear campo eléctrico y en el siguiente cuarto la devuelve íntegramente a la fuente ($P_{\\text{real}} = 0\\text{ W}$).",
+        formula: "$P_{\\text{verdadera}} = 0\\text{ W} \\quad | \\quad Q_C = V_{\\text{rms}} \\cdot I_{\\text{rms}} \\quad [\\text{VAR}]$"
+      },
+      {
+        chapter: 12, section: "12-8",
+        q: "¿Qué ocurre si un capacitor sufre una falla de 'cortocircuito interno' en su dieléctrico?",
+        options: [
+          "Se comporta como un conductor directo entre sus terminales ($0\\text{ V}$ entre placas), dejando pasar corriente continua y anulando su capacidad de almacenar carga",
+          "Aumenta su capacitancia al doble",
+          "Bloquea tanto la corriente directa como la corriente alterna",
+          "Actúa como una fuente de voltaje constante"
+        ],
+        answer: 0,
+        explanation: "La ruptura del dieléctrico conecta físicamente ambas placas eliminando la oposición óhmica y capacitiva.",
+        formula: ""
+      },
+
+      // -------------------- CAPÍTULO 13 (9 PREGUNTAS) --------------------
+      {
+        chapter: 13, section: "13-1",
+        q: "¿Qué es la inductancia ($L$), cuál es su unidad en el SI y en qué forma almacena energía un inductor?",
+        options: [
+          "Es la propiedad de oponerse a cualquier cambio de corriente mediante autoinducción; su unidad es el henry ($\\text{H}$) y almacena energía en un campo magnético ($W = \\dfrac{1}{2}LI^2$)",
+          "Es la oposición a los cambios de voltaje; su unidad es el farad ($\\text{F}$) y almacena energía electrostática",
+          "Es la resistencia óhmica del cobre; su unidad es el ohm ($\\Omega$) y disipa calor",
+          "Es la facilidad de magnetización; su unidad es el tesla ($\\text{T}$) y almacena carga estática"
+        ],
+        answer: 0,
+        explanation: "Al variar la corriente en una bobina cambia su flujo magnético e induce una fuerza contraelectromotriz $v_L = L \\dfrac{di}{dt}$ que se opone al cambio.",
+        formula: "$v_L = L \\cdot \\dfrac{di}{dt} \\quad | \\quad W = \\dfrac{1}{2}LI^2$"
+      },
+      {
+        chapter: 13, section: "13-1",
+        q: "¿De qué factores constructivos depende la inductancia ($L$) de una bobina según la fórmula $L = \\dfrac{N^2 \\cdot \\mu \\cdot A}{l}$?",
+        options: [
+          "Es proporcional al cuadrado del número de vueltas ($N^2$), a la permeabilidad del núcleo ($\\mu$) y al área ($A$), e inversamente proporcional a la longitud ($l$)",
+          "Es inversamente proporcional al número de vueltas ($N$) y directamente proporcional a la longitud ($l$)",
+          "Depende exclusivamente de la frecuencia de operación y no de su geometría",
+          "Es proporcional al área ($A$) pero independiente del material del núcleo"
+        ],
+        answer: 0,
+        explanation: "Duplicar el número de espiras $N$ cuadruplica la inductancia ($N^2$), y emplear un núcleo ferromagnético de alta permeabilidad $\\mu$ multiplica $L$.",
+        formula: "$L = \\dfrac{N^2 \\cdot \\mu \\cdot A}{l}$"
+      },
+      {
+        chapter: 13, section: "13-2",
+        q: "¿Qué ocurre con la inductancia total cuando se emplea un núcleo ferromagnético en lugar de un núcleo de aire en una bobina?",
+        options: [
+          "La inductancia aumenta considerablemente porque la permeabilidad relativa ($\\mu_r$) del material ferromagnético es mucho mayor que la del aire",
+          "La inductancia disminuye porque el hierro bloquea las líneas de flujo",
+          "La inductancia no cambia porque depende solo del diámetro del alambre",
+          "El inductor se convierte en un capacitor"
+        ],
+        answer: 0,
+        explanation: "Los núcleos ferromagnéticos concentran el flujo magnético (alta $\\mu$), incrementando $L$ en cientos o miles de veces.",
+        formula: ""
+      },
+      {
+        chapter: 13, section: "13-3",
+        q: "¿Cómo se combinan los inductores (sin acoplamiento magnético mutuo) conectados en serie y en paralelo?",
+        options: [
+          "En serie se suman directamente ($L_T = L_1 + L_2 + \\dots$); en paralelo se combinan mediante el recíproco ($\\dfrac{1}{L_T} = \\dfrac{1}{L_1} + \\dfrac{1}{L_2} + \\dots$)",
+          "En serie se usa producto sobre suma y en paralelo se suman directamente",
+          "Tanto en serie como en paralelo se suman aritméticamente",
+          "En serie $L_T$ siempre es menor que el inductor más pequeño"
+        ],
+        answer: 0,
+        explanation: "Sin inductancia mutua, las inductancias en serie y en paralelo obedecen exactamente las mismas fórmulas que las resistencias.",
+        formula: "$\\text{Serie: } L_T = L_1 + L_2 + \\dots + L_n \\quad | \\quad \\text{Paralelo: } \\dfrac{1}{L_T} = \\dfrac{1}{L_1} + \\dfrac{1}{L_2} + \\dots + \\dfrac{1}{L_n}$"
+      },
+      {
+        chapter: 13, section: "13-4",
+        q: "¿Cuál es la fórmula de la constante de tiempo ($\\tau$) en un circuito $RL$ y cuánto tiempo tarda la corriente en estabilizarse?",
+        options: [
+          "$\\tau = \\dfrac{L}{R}$ [segundos], alcanzando el estado estable en $5$ constantes de tiempo ($5\\tau$)",
+          "$\\tau = \\dfrac{R}{L}$ [segundos], alcanzando el estado estable en $1\\tau$",
+          "$\\tau = L \\cdot R$ [segundos], alcanzando el estado estable en $5\\tau$",
+          "$\\tau = \\dfrac{1}{R \\cdot L}$ [segundos], alcanzando el estado estable en $2\\tau$"
+        ],
+        answer: 0,
+        explanation: "A mayor inductancia $L$ más tarda en establecerse la corriente, y a mayor resistencia $R$ menor es la constante de tiempo $\\tau = \\dfrac{L}{R}$.",
+        formula: "$\\tau = \\dfrac{L}{R} \\quad | \\quad t_{\\text{estable}} = 5\\tau$"
+      },
+      {
+        chapter: 13, section: "13-4",
+        q: "¿Cómo se comporta un inductor ideal ante la corriente directa (CD) en el instante inicial de energización ($t = 0^+$) y en estado estable ($t \\ge 5\\tau$)?",
+        options: [
+          "Inicialmente actúa como un circuito abierto (se opone al cambio brusco de corriente) y en estado estable actúa como un cortocircuito (solo queda su resistencia de devanado $R_W$)",
+          "Inicialmente actúa como un cortocircuito y en estado estable bloquea por completo la CD",
+          "Presenta reactancia infinita durante todo el tiempo que esté conectada la batería",
+          "Invierte periódicamente la polaridad de la batería de CD"
+        ],
+        answer: 0,
+        explanation: "La corriente en un inductor no puede cambiar instantáneamente: en $t = 0^+$ vale $0\\text{ A}$ (abierto) y cuando $\\dfrac{di}{dt} = 0$ (estado estable) $v_L = 0\\text{ V}$ (corto ideal).",
+        formula: ""
+      },
+      {
+        chapter: 13, section: "13-5",
+        q: "¿Cuál es la fórmula de la reactancia inductiva ($X_L$) y cómo varía respecto a la frecuencia ($f$)?",
+        options: [
+          "$X_L = 2\\pi f L$; es directamente proporcional a la frecuencia (al aumentar $f$, $X_L$ aumenta)",
+          "$X_L = \\dfrac{1}{2\\pi f L}$; es inversamente proporcional a la frecuencia",
+          "$X_L = \\dfrac{2\\pi f}{L}$; disminuye al aumentar la inductancia",
+          "$X_L = R \\cdot L$; es constante a cualquier frecuencia"
+        ],
+        answer: 0,
+        explanation: "Cuanto mayor es la frecuencia, más rápido intenta cambiar la corriente y mayor es la oposición inductiva $X_L = 2\\pi f L$.",
+        formula: "$X_L = 2\\pi f L \\quad [\\text{Ohms, } \\Omega]$"
+      },
+      {
+        chapter: 13, section: "13-5",
+        q: "¿Cuál es la relación de fase entre el voltaje ($v_L$) y la corriente ($i_L$) en un inductor ideal conectado a CA?",
+        options: [
+          "El voltaje adelanta a la corriente en $90^\\circ$ (o la corriente se retrasa $90^\\circ$ respecto al voltaje)",
+          "La corriente adelanta al voltaje en $90^\\circ$",
+          "El voltaje y la corriente están en fase ($0^\\circ$)",
+          "Están desfasados $180^\\circ$"
+        ],
+        answer: 0,
+        explanation: "Como $v_L = L \\dfrac{di_L}{dt}$, el voltaje alcanza su máximo cuando la corriente tiene máxima pendiente positiva ($90^\\circ$ antes del pico de corriente).",
+        formula: "$v_L = L \\cdot \\dfrac{di_L}{dt}$"
+      },
+      {
+        chapter: 13, section: "13-6",
+        q: "¿Cómo se define el factor de calidad ($Q$) de una bobina y qué ocurre con la potencia verdadera en un inductor ideal en CA?",
+        options: [
+          "$Q = \\dfrac{X_L}{R_W}$ (relación entre reactancia y resistencia del devanado); en un inductor ideal ($R_W = 0$) la potencia verdadera es $0\\text{ W}$",
+          "$Q = \\dfrac{R_W}{X_L}$; en un inductor ideal la potencia verdadera es máxima",
+          "$Q = X_L \\cdot R_W$; la potencia reactiva es siempre cero",
+          "$Q = \\dfrac{2\\pi f}{R_W}$; toda la energía se disipa en el núcleo"
+        ],
+        answer: 0,
+        explanation: "$Q$ mide la pureza reactiva de la bobina; un inductor sin resistencia disipa $0\\text{ W}$ reales e intercambia potencia reactiva $Q_L$ (en $\\text{VAR}$).",
+        formula: "$Q = \\dfrac{X_L}{R_W} \\quad | \\quad P_{\\text{verdadera(ideal)}} = 0\\text{ W}$"
+      },
+
+      // -------------------- CAPÍTULO 15 (9 PREGUNTAS) --------------------
+      {
+        chapter: 15, section: "15-1",
+        q: "¿Cómo se expresa la impedancia ($Z$) de un circuito $RC$ en serie en forma rectangular y en forma polar?",
+        options: [
+          "Rectangular: $Z = R - jX_C$ $\\quad$ | $\\quad$ Polar: $Z = \\sqrt{R^2 + X_C^2} \\,\\angle\\, -\\tan^{-1}\\!\\left(\\dfrac{X_C}{R}\\right)$",
+          "Rectangular: $Z = R + jX_C$ $\\quad$ | $\\quad$ Polar: $Z = \\sqrt{R^2 + X_C^2} \\,\\angle\\, +\\tan^{-1}\\!\\left(\\dfrac{X_C}{R}\\right)$",
+          "Rectangular: $Z = R - X_C$ $\\quad$ | $\\quad$ Polar: $Z = (R + X_C) \\,\\angle\\, -90^\\circ$",
+          "Rectangular: $Z = X_C - jR$ $\\quad$ | $\\quad$ Polar: $Z = \\sqrt{R^2 - X_C^2} \\,\\angle\\, 0^\\circ$"
+        ],
+        answer: 0,
+        explanation: "En el plano complejo la reactancia capacitiva se ubica en el semieje imaginario negativo ($-jX_C$), dando un ángulo de impedancia negativo.",
+        formula: "$Z = R - jX_C = \\sqrt{R^2 + X_C^2} \\,\\angle\\, -\\tan^{-1}\\!\\left(\\dfrac{X_C}{R}\\right)$"
+      },
+      {
+        chapter: 15, section: "15-2",
+        q: "En un circuito $RC$ en serie excitado con CA, ¿cuál es la relación de fase entre la corriente total ($I$) y el voltaje aplicado de la fuente ($V_S$)?",
+        options: [
+          "La corriente $I$ adelanta al voltaje $V_S$ en un ángulo $\\theta = \\tan^{-1}\\!\\left(\\dfrac{X_C}{R}\\right)$ comprendido entre $0^\\circ$ y $90^\\circ$",
+          "La corriente $I$ se retrasa respecto al voltaje $V_S$ entre $0^\\circ$ y $90^\\circ$",
+          "La corriente $I$ y el voltaje $V_S$ están siempre exactamente en fase ($0^\\circ$)",
+          "La corriente $I$ siempre adelanta exactamente $90^\\circ$ sin importar el valor de $R$"
+        ],
+        answer: 0,
+        explanation: "Al ser un circuito capacitivo con componente resistiva, la corriente adelanta a $V_S$ en $\\theta = \\tan^{-1}\\!\\left(\\dfrac{X_C}{R}\\right)$ ($0^\\circ < \\theta < 90^\\circ$).",
+        formula: "$\\theta = \\tan^{-1}\\!\\left(\\dfrac{X_C}{R}\\right)$"
+      },
+      {
+        chapter: 15, section: "15-2",
+        q: "En un circuito $RC$ en serie, ¿cómo se relacionan los voltajes $V_R$, $V_C$ y el voltaje de la fuente $V_S$?",
+        options: [
+          "$V_R$ y $V_C$ están desfasados $90^\\circ$ entre sí ($V_C$ retrasa $90^\\circ$ a $V_R$), por lo que $V_S = \\sqrt{V_R^2 + V_C^2}$",
+          "Se suman aritméticamente: $V_S = V_R + V_C$",
+          "$V_C$ adelanta $90^\\circ$ a $V_R$ y $V_S = V_R - V_C$",
+          "$V_R$ y $V_C$ están en fase y son iguales a $V_S$"
+        ],
+        answer: 0,
+        explanation: "Como $V_R$ está en fase con $I$ y $V_C$ se retrasa $90^\\circ$ respecto a $I$, ambos fasores son perpendiculares y se suman por Pitágoras.",
+        formula: "$V_S = \\sqrt{V_R^2 + V_C^2}$"
+      },
+      {
+        chapter: 15, section: "15-4",
+        q: "En un circuito $RC$ en serie con $R$ y $C$ fijos, si se incrementa la frecuencia de la fuente, ¿qué ocurre con $Z$ y con el ángulo de fase $\\theta$?",
+        options: [
+          "$X_C$ disminuye, por lo que $Z$ disminuye (acercándose a $R$) y el ángulo de fase $\\theta$ disminuye (acercándose a $0^\\circ$, más resistivo)",
+          "$X_C$ aumenta, por lo que $Z$ aumenta y $\\theta$ se acerca a $90^\\circ$",
+          "$Z$ permanece constante y $\\theta$ aumenta hacia $90^\\circ$",
+          "$X_C$ disminuye y el circuito se vuelve más capacitivo ($\\theta \\to 90^\\circ$)"
+        ],
+        answer: 0,
+        explanation: "Al subir $f$ baja $X_C = \\dfrac{1}{2\\pi f C}$; la componente reactiva pierde peso frente a $R$ y el circuito se comporta cada vez más como resistivo puro.",
+        formula: ""
+      },
+      {
+        chapter: 15, section: "15-5",
+        q: "¿Cómo se definen la admitancia ($Y$) y la susceptancia capacitiva ($B_C$) para el análisis de circuitos $RC$ en paralelo?",
+        options: [
+          "$Y = \\dfrac{1}{Z} = G + jB_C$ (en siemens, $\\text{S}$), donde $G = \\dfrac{1}{R}$ es la conductancia y $B_C = \\dfrac{1}{X_C}$ es la susceptancia capacitiva",
+          "$Y = Z^2 = R - jX_C$ (en ohms, $\\Omega$), donde $B_C = X_C$",
+          "$Y = \\dfrac{1}{R} + \\dfrac{1}{X_C}$ (suma aritmética sin parte imaginaria)",
+          "$Y = G - jB_C$, medida en henrys"
+        ],
+        answer: 0,
+        explanation: "La admitancia es el inverso de la impedancia; en paralelo la corriente capacitiva adelanta $90^\\circ$, por lo que $B_C$ lleva signo $+j$.",
+        formula: "$Y = \\dfrac{1}{Z} = G + jB_C \\quad \\left(G = \\dfrac{1}{R}, \\; B_C = \\dfrac{1}{X_C}\\right)$"
+      },
+      {
+        chapter: 15, section: "15-6",
+        q: "En un circuito $RC$ en paralelo, ¿cómo se determina la corriente total ($I_T$) y cuál es su relación de fase con el voltaje de fuente ($V_S$)?",
+        options: [
+          "$I_T = \\sqrt{I_R^2 + I_C^2}$, y la corriente total $I_T$ adelanta al voltaje $V_S$ en un ángulo $\\theta = \\tan^{-1}\\!\\left(\\dfrac{I_C}{I_R}\\right)$",
+          "$I_T = I_R + I_C$, y la corriente total se retrasa respecto a $V_S$",
+          "$I_T = \\sqrt{I_R^2 - I_C^2}$, y está en fase con $V_S$",
+          "$I_T = \\dfrac{I_R}{I_C}$, y adelanta exactamente $90^\\circ$"
+        ],
+        answer: 0,
+        explanation: "En paralelo $V_S$ es la referencia ($0^\\circ$), $I_R$ está a $0^\\circ$ e $I_C$ a $+90^\\circ$; su suma fasorial tiene módulo $\\sqrt{I_R^2 + I_C^2}$ y ángulo positivo.",
+        formula: "$I_T = \\sqrt{I_R^2 + I_C^2} \\,\\angle\\, +\\tan^{-1}\\!\\left(\\dfrac{I_C}{I_R}\\right)$"
+      },
+      {
+        chapter: 15, section: "15-8",
+        q: "¿Cómo se relacionan el triángulo de potencias (potencia verdadera $P$, potencia reactiva $Q_C$ y potencia aparente $S$) y el factor de potencia ($FP$) en un circuito $RC$?",
+        options: [
+          "$S = \\sqrt{P^2 + Q_C^2}$ [$\\text{VA}$], $\\; P = V_{\\text{rms}} I_{\\text{rms}} \\cos\\theta$ [$\\text{W}$], $\\;$ y $\\; FP = \\cos\\theta = \\dfrac{P}{S} = \\dfrac{R}{Z}$ (en adelanto)",
+          "$S = P + Q_C$ [$\\text{W}$], $\\; P = V_{\\text{rms}} I_{\\text{rms}} \\sin\\theta$ [$\\text{VAR}$], $\\;$ y $\\; FP = \\sin\\theta = \\dfrac{X_C}{Z}$",
+          "$S = P - Q_C$ [$\\text{VA}$], $\\;$ y $\\; FP = \\tan\\theta = \\dfrac{X_C}{R}$",
+          "$FP = \\dfrac{S}{P}$, siempre mayor que $1$ en circuitos capacitivos"
+        ],
+        answer: 0,
+        explanation: "La potencia aparente $S$ (en $\\text{VA}$) es la hipotenusa del triángulo rectángulo formado por $P$ (en $\\text{W}$) y $Q_C$ (en $\\text{VAR}$); $FP = \\cos\\theta$ varía entre $0$ y $1$.",
+        formula: "$S = \\sqrt{P^2 + Q_C^2} \\quad | \\quad FP = \\cos\\theta = \\dfrac{P}{S} = \\dfrac{R}{Z}$"
+      },
+      {
+        chapter: 15, section: "15-9",
+        q: "En un circuito de retraso (lag) $RC$ básico (donde $V_{\\text{sal}}$ se toma en los extremos del capacitor), ¿cómo varía la salida al aumentar la frecuencia?",
+        options: [
+          "La amplitud de $V_{\\text{sal}}$ disminuye (actúa como filtro pasa-bajas) y el ángulo de retraso de $V_{\\text{sal}}$ respecto a $V_{\\text{ent}}$ aumenta hasta $-90^\\circ$",
+          "La amplitud de $V_{\\text{sal}}$ aumenta y se adelanta $+90^\\circ$ respecto a $V_{\\text{ent}}$",
+          "$V_{\\text{sal}}$ permanece constante en amplitud y fase a cualquier frecuencia",
+          "$V_{\\text{sal}}$ es cero a bajas frecuencias y máxima a altas frecuencias"
+        ],
+        answer: 0,
+        explanation: "Como $V_{\\text{sal}} = \\left(\\dfrac{X_C}{\\sqrt{R^2 + X_C^2}}\\right) V_{\\text{ent}}$, al subir $f$ disminuye $X_C$, atenuando la salida y aumentando el desfasaje negativo hacia $-90^\\circ$.",
+        formula: "$V_{\\text{sal}} = \\left(\\dfrac{X_C}{Z}\\right) \\cdot V_{\\text{ent}}$"
+      },
+      {
+        chapter: 15, section: "15-9",
+        q: "En un circuito de adelanto (lead) $RC$ básico (donde $V_{\\text{sal}}$ se toma en los extremos del resistor), ¿qué ocurre cuando la frecuencia es muy baja (cercana a $0\\text{ Hz}$)?",
+        options: [
+          "$X_C$ es muy grande, por lo que casi todo el voltaje cae en el capacitor, $V_{\\text{sal}}$ tiende a $0\\text{ V}$ y su adelanto de fase tiende a $+90^\\circ$",
+          "$V_{\\text{sal}}$ es igual a $V_{\\text{ent}}$ y el ángulo de fase es $0^\\circ$",
+          "$V_{\\text{sal}}$ se retrasa $-90^\\circ$ respecto a $V_{\\text{ent}}$",
+          "El resistor entra en cortocircuito"
+        ],
+        answer: 0,
+        explanation: "El circuito $RC$ con salida en $R$ actúa como filtro pasa-altas: bloquea bajas frecuencias ($V_{\\text{sal}} \\to 0$) y deja pasar altas frecuencias ($V_{\\text{sal}} \\to V_{\\text{ent}}$).",
+        formula: "$V_{\\text{sal}} = \\left(\\dfrac{R}{Z}\\right) \\cdot V_{\\text{ent}}$"
+      },
+
+      // -------------------- CAPÍTULO 16 (9 PREGUNTAS) --------------------
+      {
+        chapter: 16, section: "16-1",
+        q: "En un circuito $RL$ en serie excitado con CA, ¿cuál es la relación de fase entre la corriente total ($I$) y el voltaje aplicado de la fuente ($V_S$)?",
+        options: [
+          "La corriente $I$ se retrasa respecto al voltaje $V_S$ en un ángulo $\\theta = \\tan^{-1}\\!\\left(\\dfrac{X_L}{R}\\right)$ comprendido entre $0^\\circ$ y $90^\\circ$",
+          "La corriente $I$ adelanta al voltaje $V_S$ entre $0^\\circ$ y $90^\\circ$",
+          "La corriente y el voltaje están siempre exactamente en fase ($0^\\circ$)",
+          "La corriente siempre se retrasa exactamente $90^\\circ$ sin importar el valor de $R$"
+        ],
+        answer: 0,
+        explanation: "En un circuito inductivo, el voltaje del inductor adelanta $90^\\circ$ a la corriente, haciendo que el voltaje total $V_S$ adelante a la corriente $I$ en $\\theta = \\tan^{-1}\\!\\left(\\dfrac{X_L}{R}\\right)$.",
+        formula: "$\\theta = \\tan^{-1}\\!\\left(\\dfrac{X_L}{R}\\right)$"
+      },
+      {
+        chapter: 16, section: "16-2",
+        q: "¿Cómo se expresa la impedancia ($Z$) de un circuito $RL$ en serie en forma rectangular y en forma polar?",
+        options: [
+          "Rectangular: $Z = R + jX_L$ $\\quad$ | $\\quad$ Polar: $Z = \\sqrt{R^2 + X_L^2} \\,\\angle\\, +\\tan^{-1}\\!\\left(\\dfrac{X_L}{R}\\right)$",
+          "Rectangular: $Z = R - jX_L$ $\\quad$ | $\\quad$ Polar: $Z = \\sqrt{R^2 + X_L^2} \\,\\angle\\, -\\tan^{-1}\\!\\left(\\dfrac{X_L}{R}\\right)$",
+          "Rectangular: $Z = R + X_L$ $\\quad$ | $\\quad$ Polar: $Z = (R + X_L) \\,\\angle\\, +90^\\circ$",
+          "Rectangular: $Z = X_L + jR$ $\\quad$ | $\\quad$ Polar: $Z = \\sqrt{R^2 - X_L^2} \\,\\angle\\, 0^\\circ$"
+        ],
+        answer: 0,
+        explanation: "La reactancia inductiva se representa sobre el eje imaginario positivo ($+jX_L$), produciendo un ángulo de impedancia positivo.",
+        formula: "$Z = R + jX_L = \\sqrt{R^2 + X_L^2} \\,\\angle\\, +\\tan^{-1}\\!\\left(\\dfrac{X_L}{R}\\right)$"
+      },
+      {
+        chapter: 16, section: "16-2",
+        q: "En un circuito $RL$ en serie, ¿cómo se relacionan fasorialmente $V_R$, $V_L$ y $V_S$?",
+        options: [
+          "$V_L$ adelanta $90^\\circ$ respecto a $V_R$ (que está en fase con $I$), y la magnitud del voltaje total es $V_S = \\sqrt{V_R^2 + V_L^2}$",
+          "$V_L$ se retrasa $90^\\circ$ respecto a $V_R$, y $V_S = V_R + V_L$",
+          "$V_R$ y $V_L$ están en oposición de fase ($180^\\circ$), por lo que $V_S = |V_R - V_L|$",
+          "$V_R$ y $V_L$ están en fase con $V_S$"
+        ],
+        answer: 0,
+        explanation: "En serie la corriente es la referencia ($0^\\circ$), $V_R$ está a $0^\\circ$ y $V_L$ está a $+90^\\circ$, formando un triángulo rectángulo fasorial.",
+        formula: "$V_S = \\sqrt{V_R^2 + V_L^2}$"
+      },
+      {
+        chapter: 16, section: "16-3",
+        q: "En un circuito $RL$ en serie con $R$ y $L$ fijos, si aumenta la frecuencia de operación, ¿qué sucede con $Z$, $I$ y el ángulo de fase $\\theta$?",
+        options: [
+          "$X_L$ aumenta, por lo que $Z$ aumenta, la corriente $I$ disminuye y el ángulo de fase $\\theta$ aumenta acercándose a $+90^\\circ$",
+          "$X_L$ disminuye, por lo que $Z$ disminuye, $I$ aumenta y $\\theta$ tiende a $0^\\circ$",
+          "$Z$ permanece constante pero la corriente $I$ aumenta",
+          "El circuito se vuelve cada vez más resistivo ($\\theta \\to 0^\\circ$)"
+        ],
+        answer: 0,
+        explanation: "Al subir $f$ crece $X_L = 2\\pi f L$; la reactancia inductiva domina sobre $R$, elevando $Z$, reduciendo $I$ y llevando el desfasaje hacia $+90^\\circ$.",
+        formula: ""
+      },
+      {
+        chapter: 16, section: "16-4",
+        q: "En un circuito $RL$ en paralelo, ¿cómo se relacionan la corriente resistiva ($I_R$), la corriente inductiva ($I_L$) y la corriente total ($I_T$)?",
+        options: [
+          "$I_L$ se retrasa $90^\\circ$ respecto a $I_R$ (y $V_S$); la corriente total es $I_T = \\sqrt{I_R^2 + I_L^2}$ con ángulo $\\theta = -\\tan^{-1}\\!\\left(\\dfrac{I_L}{I_R}\\right)$",
+          "$I_L$ adelanta $90^\\circ$ respecto a $I_R$; $I_T = I_R + I_L$ con ángulo positivo",
+          "$I_L$ e $I_R$ están en fase; $I_T = I_R + I_L$",
+          "$I_L$ se retrasa $180^\\circ$ respecto a $I_R$; $I_T = |I_R - I_L|$"
+        ],
+        answer: 0,
+        explanation: "Con $V_S$ como referencia ($0^\\circ$), $I_R$ está a $0^\\circ$ e $I_L$ a $-90^\\circ$, por lo que $I_T$ se retrasa respecto al voltaje de fuente.",
+        formula: "$I_T = \\sqrt{I_R^2 + I_L^2} \\,\\angle\\, -\\tan^{-1}\\!\\left(\\dfrac{I_L}{I_R}\\right)$"
+      },
+      {
+        chapter: 16, section: "16-4",
+        q: "¿Cómo se expresa la admitancia ($Y$) y la susceptancia inductiva ($B_L$) en un circuito $RL$ en paralelo?",
+        options: [
+          "$Y = \\dfrac{1}{Z} = G - jB_L$ (en siemens, $\\text{S}$), donde $G = \\dfrac{1}{R}$ y $B_L = \\dfrac{1}{X_L}$",
+          "$Y = G + jB_L$, donde $B_L = X_L$",
+          "$Y = R + jX_L$, medida en siemens",
+          "$Y = \\dfrac{1}{R + X_L}$, sin componente imaginaria"
+        ],
+        answer: 0,
+        explanation: "Como la corriente inductiva en paralelo lleva ángulo $-90^\\circ$, la susceptancia inductiva se expresa como $-jB_L$.",
+        formula: "$Y = \\dfrac{1}{Z} = G - jB_L \\quad \\left(G = \\dfrac{1}{R}, \\; B_L = \\dfrac{1}{X_L}\\right)$"
+      },
+      {
+        chapter: 16, section: "16-5",
+        q: "En un circuito $RL$ en paralelo, si disminuye la frecuencia de la fuente, ¿qué sucede con la corriente de la rama inductiva ($I_L$) y con la impedancia total ($Z$)?",
+        options: [
+          "$X_L$ disminuye, por lo que $I_L$ aumenta, la corriente total $I_T$ aumenta y la impedancia equivalente $Z$ disminuye",
+          "$X_L$ aumenta, por lo que $I_L$ disminuye y $Z$ aumenta",
+          "$I_L$ no cambia porque depende solo del voltaje $V_S$",
+          "$Z$ aumenta hasta infinito cuando la frecuencia tiende a cero"
+        ],
+        answer: 0,
+        explanation: "A menor frecuencia disminuye $X_L = 2\\pi f L$, permitiendo mayor paso de corriente por la bobina y reduciendo $Z = \\dfrac{V_S}{I_T}$.",
+        formula: ""
+      },
+      {
+        chapter: 16, section: "16-7",
+        q: "¿Cómo se caracterizan las potencias en un circuito $RL$ ($P$ verdadera, $Q_L$ reactiva y $S$ aparente) y su factor de potencia?",
+        options: [
+          "$P = V_{\\text{rms}} I_{\\text{rms}} \\cos\\theta$ [$\\text{W}$], $Q_L = V_{\\text{rms}} I_{\\text{rms}} \\sin\\theta$ [$\\text{VAR}$], $S = \\sqrt{P^2 + Q_L^2}$ [$\\text{VA}$], y $FP = \\cos\\theta = \\dfrac{P}{S} = \\dfrac{R}{Z}$ (en retraso)",
+          "$P = V_{\\text{rms}} I_{\\text{rms}} \\sin\\theta$ [$\\text{W}$], $Q_L = V_{\\text{rms}} I_{\\text{rms}} \\cos\\theta$ [$\\text{VAR}$], y $FP = \\sin\\theta$ en adelanto",
+          "La potencia verdadera es cero siempre que exista una resistencia en serie",
+          "$S = P - Q_L$ y el factor de potencia es siempre igual a $1$"
+        ],
+        answer: 0,
+        explanation: "En cargas inductivas la corriente se retrasa respecto al voltaje, por lo que se habla de un 'factor de potencia en retraso' ($FP = \\cos\\theta = \\dfrac{R}{Z}$).",
+        formula: "$FP = \\cos\\theta = \\dfrac{P}{S} = \\dfrac{R}{Z} \\quad (\\text{en retraso})$"
+      },
+      {
+        chapter: 16, section: "16-8",
+        q: "En un circuito de adelanto (lead) $RL$ (salida tomada a través del inductor) y en uno de retraso (lag) $RL$ (salida tomada a través del resistor), ¿cómo actúa cada uno frente a la frecuencia?",
+        options: [
+          "Salida en $L$ actúa como filtro pasa-altas ($V_{\\text{sal}}$ sube con $f$); salida en $R$ actúa como filtro pasa-bajas ($V_{\\text{sal}}$ baja con $f$)",
+          "Salida en $L$ actúa como filtro pasa-bajas; salida en $R$ actúa como filtro pasa-altas",
+          "Ambos dejan pasar todas las frecuencias por igual",
+          "Ambos bloquean completamente las altas frecuencias"
+        ],
+        answer: 0,
+        explanation: "Como $X_L$ aumenta con $f$, a altas frecuencias cae casi toda la tensión en $L$ (pasa-altas en $L$) y casi nada en $R$ (pasa-bajas en $R$).",
+        formula: ""
+      },
+
+      // -------------------- CAPÍTULO 17 (9 PREGUNTAS) --------------------
+      {
+        chapter: 17, section: "17-1",
+        q: "¿Cómo se determina la reactancia total neta ($X_{\\text{tot}}$) y la magnitud de la impedancia ($Z$) de un circuito $RLC$ en serie?",
+        options: [
+          "$X_{\\text{tot}} = |X_L - X_C|$ (porque $X_L$ y $X_C$ tienen $180^\\circ$ de desfase opuesto), y $Z = \\sqrt{R^2 + (X_L - X_C)^2}$",
+          "$X_{\\text{tot}} = X_L + X_C$, y $Z = \\sqrt{R^2 + (X_L + X_C)^2}$",
+          "$X_{\\text{tot}} = X_L \\cdot X_C$, y $Z = R + X_L - X_C$",
+          "$X_{\\text{tot}} = \\sqrt{X_L^2 + X_C^2}$, y $Z = R + X_{\\text{tot}}$"
+        ],
+        answer: 0,
+        explanation: "En el plano complejo $+jX_L$ y $-jX_C$ apuntan en sentidos opuestos, por lo que se restan algebraicamente antes de combinarse con $R$.",
+        formula: "$Z = \\sqrt{R^2 + (X_L - X_C)^2}$"
+      },
+      {
+        chapter: 17, section: "17-2",
+        q: "¿Cuándo se comporta un circuito $RLC$ en serie como predominantemente inductivo y cuándo como predominantemente capacitivo?",
+        options: [
+          "Es inductivo cuando $X_L > X_C$ ($f > f_r$, corriente se retrasa); es capacitivo cuando $X_C > X_L$ ($f < f_r$, corriente adelanta)",
+          "Es inductivo cuando $X_C > X_L$ ($f < f_r$); es capacitivo cuando $X_L > X_C$ ($f > f_r$)",
+          "Es siempre inductivo a bajas frecuencias y siempre capacitivo a altas frecuencias",
+          "Nunca puede comportarse como capacitivo si contiene una bobina"
+        ],
+        answer: 0,
+        explanation: "Por debajo de $f_r$ domina $X_C$ (capacitivo); por encima de $f_r$ domina $X_L$ (inductivo).",
+        formula: "$f < f_r \\Rightarrow X_C > X_L \\text{ (capacitivo)} \\quad | \\quad f > f_r \\Rightarrow X_L > X_C \\text{ (inductivo)}$"
+      },
+      {
+        chapter: 17, section: "17-3",
+        q: "¿Cuál es la fórmula para determinar la frecuencia de resonancia ($f_r$) en un circuito $RLC$?",
+        options: [
+          "$f_r = \\dfrac{1}{2\\pi\\sqrt{LC}}$",
+          "$f_r = 2\\pi\\sqrt{LC}$",
+          "$f_r = \\dfrac{1}{2\\pi LC}$",
+          "$f_r = \\dfrac{1}{2\\pi}\\sqrt{\\dfrac{L}{C}}$"
+        ],
+        answer: 0,
+        explanation: "Igualando $X_L = X_C$ ($2\\pi f_r L = \\dfrac{1}{2\\pi f_r C}$) y despejando $f_r$ se obtiene $f_r = \\dfrac{1}{2\\pi\\sqrt{LC}}$.",
+        formula: "$f_r = \\dfrac{1}{2\\pi\\sqrt{LC}}$"
+      },
+      {
+        chapter: 17, section: "17-3",
+        q: "¿Qué condiciones eléctricas caracterizan a un circuito $RLC$ en serie exactamente en la frecuencia de resonancia ($f_r$)?",
+        options: [
+          "$X_L = X_C$, la impedancia es mínima ($Z = R$), la corriente es máxima ($I = \\dfrac{V_S}{R}$), el ángulo de fase es $0^\\circ$ y el factor de potencia es $1$",
+          "$X_L = X_C$, la impedancia es máxima (infinita), la corriente es mínima y el ángulo de fase es $90^\\circ$",
+          "$V_L$ y $V_C$ son siempre iguales a $0\\text{ V}$ en resonancia",
+          "La resistencia $R$ se anula y la impedancia total cae a $0\\,\\Omega$"
+        ],
+        answer: 0,
+        explanation: "En resonancia serie las reactancias se cancelan mutuamente dejando al circuito puramente resistivo con impedancia mínima $Z = R$ y corriente máxima.",
+        formula: "$\\text{En } f_r \\text{ (serie): } X_L = X_C \\quad | \\quad Z_{\\text{mín}} = R \\quad | \\quad \\theta = 0^\\circ \\quad | \\quad FP = 1$"
+      },
+      {
+        chapter: 17, section: "17-3",
+        q: "En un circuito $RLC$ en serie en resonancia, ¿qué ocurre con las caídas individuales de voltaje $V_L$ y $V_C$?",
+        options: [
+          "Tienen igual magnitud y están $180^\\circ$ opuestas en fase (cancelándose en el lazo), pero cada una puede ser $Q$ veces mayor que el voltaje de fuente $V_S$",
+          "Ambas son obligatoriamente iguales a $0\\text{ V}$",
+          "Son iguales a la mitad del voltaje de la fuente ($\\dfrac{V_S}{2}$)",
+          "Están en fase entre sí y se suman para duplicar $V_S$"
+        ],
+        answer: 0,
+        explanation: "Como $V_L = I \\cdot X_L$ y $V_C = I \\cdot X_C$ con $X_L = X_C$ y desfase de $180^\\circ$, se cancelan vectorialmente ($V_L + V_C = 0$), aunque individualmente valen $Q \\cdot V_S$.",
+        formula: "$V_L = V_C = Q \\cdot V_S \\quad (\\text{desfasados } 180^\\circ)$"
+      },
+      {
+        chapter: 17, section: "17-4",
+        q: "¿Qué ocurre en un circuito tanque $RLC$ en paralelo ideal en resonancia respecto a su impedancia total y su corriente de línea?",
+        options: [
+          "Las corrientes reactivas $I_L$ e $I_C$ son iguales y opuestas (cancelándose), la impedancia total es máxima ($Z_r = Q^2 R_W$) y la corriente de línea es mínima",
+          "La impedancia total es mínima ($Z = R_W$) y la corriente de línea alcanza su valor máximo",
+          "La corriente que circula dentro del tanque entre $L$ y $C$ es cero",
+          "El circuito tanque actúa como un cortocircuito para la fuente"
+        ],
+        answer: 0,
+        explanation: "La resonancia paralelo es el dual de la serie: en $f_r$ presenta impedancia máxima y corriente de línea mínima, mientras circula alta corriente interna entre $L$ y $C$.",
+        formula: "$Z_{r(\\text{paralelo})} \\approx Q^2 \\cdot R_W \\quad (\\text{máxima})$"
+      },
+      {
+        chapter: 17, section: "17-5",
+        q: "¿Cómo se comportan la impedancia y el carácter reactivo de un circuito $RLC$ en paralelo por debajo y por encima de su frecuencia resonante $f_r$?",
+        options: [
+          "Por debajo de $f_r$ predomina la corriente inductiva ($I_L > I_C$, inductivo); por encima de $f_r$ predomina la corriente capacitiva ($I_C > I_L$, capacitivo)",
+          "Por debajo de $f_r$ es capacitivo y por encima de $f_r$ es inductivo",
+          "La impedancia es mínima en $f_r$ y aumenta hacia ambos lados",
+          "Es puramente resistivo a todas las frecuencias"
+        ],
+        answer: 0,
+        explanation: "En paralelo manda la rama de menor reactancia (mayor corriente): para $f < f_r$, $X_L$ es pequeña ($I_L > I_C$); para $f > f_r$, $X_C$ es pequeña ($I_C > I_L$).",
+        formula: ""
+      },
+      {
+        chapter: 17, section: "17-7",
+        q: "¿Cómo se definen el ancho de banda ($AB$) y las frecuencias de corte ($f_1$ y $f_2$) de un circuito resonante?",
+        options: [
+          "$AB = f_2 - f_1 = \\dfrac{f_r}{Q}$, delimitado por las frecuencias de media potencia ($-3\\text{ dB}$) donde la respuesta cae al $70.7\\%$ de su valor máximo",
+          "$AB = f_r \\cdot Q$, delimitado por los puntos donde la impedancia se vuelve infinita",
+          "$AB = f_1 + f_2 = 2f_r$, donde la potencia cae a cero",
+          "$AB$ es independiente del factor de calidad $Q$ del circuito"
+        ],
+        answer: 0,
+        explanation: "En $f_1$ y $f_2$ la corriente (en serie) o voltaje (en paralelo) cae a $0.707$ del máximo (mitad de potencia); a mayor $Q$, menor $AB$ y mayor selectividad.",
+        formula: "$AB = f_2 - f_1 = \\dfrac{f_r}{Q}$"
+      },
+      {
+        chapter: 17, section: "17-7",
+        q: "¿Qué efecto produce aumentar la resistencia ($R$) en un circuito resonante serie sobre su factor de calidad ($Q$), su ancho de banda ($AB$) y su selectividad?",
+        options: [
+          "Disminuye $Q$ ($Q = \\dfrac{X_L}{R}$), aumenta el ancho de banda ($AB = \\dfrac{f_r}{Q}$) y disminuye la selectividad (curva más ancha y plana)",
+          "Aumenta $Q$, reduce el ancho de banda y hace al circuito más selectivo",
+          "Altera directamente la frecuencia de resonancia $f_r$",
+          "No tiene ningún efecto sobre la curva de respuesta en frecuencia"
+        ],
+        answer: 0,
+        explanation: "Mayor resistencia disipa más energía, reduciendo $Q$ y ensanchando la curva de resonancia (menor selectividad), sin cambiar $f_r = \\dfrac{1}{2\\pi\\sqrt{LC}}$.",
+        formula: "$Q = \\dfrac{X_L}{R} \\quad | \\quad AB = \\dfrac{f_r}{Q}$"
+      }
+    ];
+
+    // =========================================================================
+    // 3. UTILIDAD DE RENDERIZADO MATEMÁTICO CON KATEX
+    // =========================================================================
+    function renderMath(containerEl) {
+      if (!containerEl) return;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(containerEl, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      } else {
+        // Reintento breve si el script diferido de KaTeX aún está terminando de cargar
+        setTimeout(() => renderMath(containerEl), 60);
+      }
+    }
+
+    // =========================================================================
+    // 4. ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    let selectedChapters = new Set(CHAPTERS.map(c => c.id)); // Todos seleccionados por defecto
+    let currentQuizQuestions = [];
+    let currentQuestionIndex = 0;
+    let scoreCorrect = 0;
+    let scoreWrong = 0;
+    let chapterStats = {}; // { chapterId: { total: 0, correct: 0 } }
+    let wrongQuestionsList = []; // Almacena las preguntas falladas en el intento actual
+    let hasAnsweredCurrent = false;
+
+    // =========================================================================
+    // 4. ALGORITMO DE MEZCLA ALEATORIA (FISHER-YATES)
+    // =========================================================================
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DEL MENÚ DE CAPÍTULOS
+    // =========================================================================
+    function initMenu() {
+      document.getElementById('total-bank-badge').textContent = QUESTIONS_BANK.length;
+      renderChapterCards();
+      updateSelectionCounters();
+    }
+
+    function renderChapterCards() {
+      const grid = document.getElementById('chapters-grid');
+      grid.innerHTML = '';
+
+      CHAPTERS.forEach(chap => {
+        const qCount = QUESTIONS_BANK.filter(q => q.chapter === chap.id).length;
+        const isSelected = selectedChapters.has(chap.id);
+
+        const card = document.createElement('div');
+        card.onclick = () => toggleChapter(chap.id);
+        card.className = `card-hover cursor-pointer rounded-2xl p-4 sm:p-5 border select-none flex flex-col justify-between gap-3 ${
+          isSelected
+            ? 'bg-cobalt-600/15 border-cobalt-500/70 shadow-md shadow-cobalt-900/20'
+            : 'bg-slate-900/70 border-slate-800 hover:border-slate-700 opacity-75 hover:opacity-100'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold ${
+                isSelected ? 'bg-cobalt-500 text-white' : 'bg-slate-800 text-slate-400'
+              }">
+                Capítulo ${chap.id}
+              </span>
+              <h3 class="font-bold text-base text-white mt-2 leading-snug">${chap.title}</h3>
+            </div>
+            <div class="w-6 h-6 rounded-lg flex items-center justify-center border shrink-0 transition ${
+              isSelected
+                ? 'bg-cobalt-500 border-cobalt-400 text-white'
+                : 'bg-slate-950 border-slate-700 text-transparent'
+            }">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
+            <span class="text-slate-400">${chap.sections}</span>
+            <span class="font-semibold ${isSelected ? 'text-amber-400' : 'text-slate-500'}">${qCount} preg.</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function toggleChapter(chapterId) {
+      if (selectedChapters.has(chapterId)) {
+        selectedChapters.delete(chapterId);
+      } else {
+        selectedChapters.add(chapterId);
+      }
+      document.getElementById('menu-warning').classList.add('hidden');
+      renderChapterCards();
+      updateSelectionCounters();
+    }
+
+    function selectAllChapters() {
+      selectedChapters = new Set(CHAPTERS.map(c => c.id));
+      document.getElementById('menu-warning').classList.add('hidden');
+      renderChapterCards();
+      updateSelectionCounters();
+    }
+
+    function deselectAllChapters() {
+      selectedChapters.clear();
+      renderChapterCards();
+      updateSelectionCounters();
+    }
+
+    function updateSelectionCounters() {
+      const availCount = QUESTIONS_BANK.filter(q => selectedChapters.has(q.chapter)).length;
+      document.getElementById('selected-chapters-count').textContent = selectedChapters.size;
+      document.getElementById('available-questions-count').textContent = availCount;
+      document.getElementById('btn-start-quiz').disabled = selectedChapters.size === 0;
+    }
+
+    // =========================================================================
+    // 6. LÓGICA DEL CUESTIONARIO (INICIO, MEZCLA Y RESPUESTAS)
+    // =========================================================================
+    function prepareQuizSession(questionsPool) {
+      const shuffledPool = shuffleArray(questionsPool);
+      currentQuizQuestions = shuffledPool.map(item => {
+        const indexedOptions = item.options.map((text, idx) => ({
+          text,
+          isCorrect: idx === item.answer
+        }));
+        return {
+          ...item,
+          shuffledOptions: shuffleArray(indexedOptions)
+        };
+      });
+
+      currentQuestionIndex = 0;
+      scoreCorrect = 0;
+      scoreWrong = 0;
+      chapterStats = {};
+      wrongQuestionsList = [];
+
+      showView('quiz');
+      renderQuestion();
+    }
+
+    function startQuiz() {
+      if (selectedChapters.size === 0) {
+        document.getElementById('menu-warning').classList.remove('hidden');
+        return;
+      }
+
+      const pool = QUESTIONS_BANK.filter(q => selectedChapters.has(q.chapter));
+      const shuffledPool = shuffleArray(pool);
+
+      const limitVal = document.getElementById('question-limit').value;
+      const slicedQuestions = limitVal === 'all'
+        ? shuffledPool
+        : shuffledPool.slice(0, Math.min(parseInt(limitVal, 10), shuffledPool.length));
+
+      prepareQuizSession(slicedQuestions);
+    }
+
+    function retryWrongQuestions() {
+      if (wrongQuestionsList.length === 0) return;
+      prepareQuizSession(wrongQuestionsList);
+    }
+
+    function renderQuestion() {
+      hasAnsweredCurrent = false;
+      const qData = currentQuizQuestions[currentQuestionIndex];
+      const total = currentQuizQuestions.length;
+
+      document.getElementById('quiz-progress-text').textContent = `Pregunta ${currentQuestionIndex + 1} de ${total}`;
+      document.getElementById('quiz-chapter-tag').textContent = `Cap. ${qData.chapter} • Sección ${qData.section}`;
+      document.getElementById('score-correct').textContent = scoreCorrect;
+      document.getElementById('score-wrong').textContent = scoreWrong;
+
+      const pct = ((currentQuestionIndex) / total) * 100;
+      document.getElementById('quiz-progress-bar').style.width = `${Math.max(pct, 4)}%`;
+
+      const qTextEl = document.getElementById('question-text');
+      qTextEl.innerHTML = qData.q;
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+
+      qData.shuffledOptions.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => handleOptionSelect(idx);
+        btn.className = 'option-btn w-full text-left p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800/80 hover:border-cobalt-500/50 transition flex items-start gap-3.5 group';
+        btn.dataset.index = idx;
+
+        btn.innerHTML = `
+          <span class="option-letter w-7 h-7 rounded-lg bg-slate-800 group-hover:bg-cobalt-600 text-slate-300 group-hover:text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 transition">
+            ${letters[idx]}
+          </span>
+          <span class="text-sm sm:text-base text-slate-200 leading-relaxed flex-1 min-w-0 option-text-wrap">${opt.text}</span>
+        `;
+        optionsContainer.appendChild(btn);
+      });
+
+      // Renderizar fórmulas LaTeX con KaTeX en enunciado y opciones
+      renderMath(qTextEl);
+      renderMath(optionsContainer);
+
+      const feedbackBox = document.getElementById('feedback-box');
+      feedbackBox.classList.add('hidden');
+      const nextBtn = document.getElementById('btn-next-question');
+      nextBtn.disabled = true;
+      document.getElementById('btn-next-label').textContent =
+        currentQuestionIndex === total - 1 ? 'Ver resultados finales' : 'Siguiente pregunta';
+    }
+
+    function handleOptionSelect(selectedIdx) {
+      if (hasAnsweredCurrent) return;
+      hasAnsweredCurrent = true;
+
+      const qData = currentQuizQuestions[currentQuestionIndex];
+      const chosenOption = qData.shuffledOptions[selectedIdx];
+      const isRight = chosenOption.isCorrect;
+
+      if (!chapterStats[qData.chapter]) {
+        chapterStats[qData.chapter] = { total: 0, correct: 0 };
+      }
+      chapterStats[qData.chapter].total += 1;
+
+      if (isRight) {
+        scoreCorrect++;
+        chapterStats[qData.chapter].correct += 1;
+      } else {
+        scoreWrong++;
+        wrongQuestionsList.push({
+          chapter: qData.chapter,
+          section: qData.section,
+          q: qData.q,
+          options: qData.options,
+          answer: qData.answer,
+          explanation: qData.explanation,
+          formula: qData.formula
+        });
+      }
+
+      document.getElementById('score-correct').textContent = scoreCorrect;
+      document.getElementById('score-wrong').textContent = scoreWrong;
+
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:bg-slate-800/80', 'hover:border-cobalt-500/50');
+        const opt = qData.shuffledOptions[idx];
+        const letterSpan = btn.querySelector('.option-letter');
+
+        if (opt.isCorrect) {
+          btn.classList.remove('border-slate-800', 'bg-slate-950/60');
+          btn.classList.add('border-emerald-500', 'bg-emerald-500/15');
+          letterSpan.classList.remove('bg-slate-800', 'text-slate-300');
+          letterSpan.classList.add('bg-emerald-500', 'text-slate-950');
+        } else if (idx === selectedIdx && !isRight) {
+          btn.classList.remove('border-slate-800', 'bg-slate-950/60');
+          btn.classList.add('border-rose-500', 'bg-rose-500/15');
+          letterSpan.classList.remove('bg-slate-800', 'text-slate-300');
+          letterSpan.classList.add('bg-rose-500', 'text-white');
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
+
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackExplanation = document.getElementById('feedback-explanation');
+      const formulaWrap = document.getElementById('feedback-formula-wrap');
+      const formulaText = document.getElementById('feedback-formula');
+
+      feedbackBox.classList.remove('hidden', 'bg-emerald-950/40', 'border-emerald-500/40', 'bg-rose-950/40', 'border-rose-500/40');
+      feedbackIcon.classList.remove('bg-emerald-500', 'text-slate-950', 'bg-rose-500', 'text-white');
+
+      if (isRight) {
+        feedbackBox.classList.add('bg-emerald-950/40', 'border-emerald-500/40');
+        feedbackIcon.classList.add('bg-emerald-500', 'text-slate-950');
+        feedbackIcon.textContent = '✓';
+        feedbackTitle.textContent = '¡Respuesta Correcta!';
+        feedbackTitle.className = 'font-bold text-sm sm:text-base text-emerald-400';
+      } else {
+        feedbackBox.classList.add('bg-rose-950/40', 'border-rose-500/40');
+        feedbackIcon.classList.add('bg-rose-500', 'text-white');
+        feedbackIcon.textContent = '✕';
+        feedbackTitle.textContent = 'Respuesta Incorrecta';
+        feedbackTitle.className = 'font-bold text-sm sm:text-base text-rose-400';
+      }
+
+      feedbackExplanation.innerHTML = qData.explanation;
+
+      if (qData.formula && qData.formula.trim() !== '') {
+        formulaText.innerHTML = `<span class="text-slate-400 font-medium mr-1.5">Expresión clave:</span> ${qData.formula}`;
+        formulaWrap.classList.remove('hidden');
+      } else {
+        formulaWrap.classList.add('hidden');
+      }
+
+      // Renderizar fórmulas LaTeX con KaTeX en la retroalimentación
+      renderMath(feedbackBox);
+
+      const pctDone = ((currentQuestionIndex + 1) / currentQuizQuestions.length) * 100;
+      document.getElementById('quiz-progress-bar').style.width = `${pctDone}%`;
+
+      document.getElementById('btn-next-question').disabled = false;
+    }
+
+    function nextQuestion() {
+      if (currentQuestionIndex < currentQuizQuestions.length - 1) {
+        currentQuestionIndex++;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    // =========================================================================
+    // 7. PANTALLA DE RESULTADOS Y NAVEGACIÓN
+    // =========================================================================
+    function showResults() {
+      showView('results');
+
+      const total = currentQuizQuestions.length;
+      const percentage = total > 0 ? Math.round((scoreCorrect / total) * 100) : 0;
+
+      document.getElementById('final-percentage').textContent = `${percentage}%`;
+      document.getElementById('res-total').textContent = total;
+      document.getElementById('res-correct').textContent = scoreCorrect;
+      document.getElementById('res-wrong').textContent = scoreWrong;
+
+      // Mostrar u ocultar botón de repaso de falladas
+      const retryWrongBtn = document.getElementById('btn-retry-wrong');
+      if (wrongQuestionsList.length > 0) {
+        retryWrongBtn.classList.remove('hidden');
+        document.getElementById('wrong-retry-count').textContent = wrongQuestionsList.length;
+      } else {
+        retryWrongBtn.classList.add('hidden');
+      }
+
+      const msgEl = document.getElementById('final-grade-message');
+      if (percentage >= 85) {
+        msgEl.textContent = "¡Excelente dominio teórico! Estás muy bien preparado para el examen.";
+        msgEl.className = "text-sm sm:text-base text-emerald-400 mt-2 font-semibold";
+      } else if (percentage >= 60) {
+        msgEl.textContent = "Buen resultado. Repasa los capítulos con menor porcentaje o practica las preguntas falladas.";
+        msgEl.className = "text-sm sm:text-base text-amber-400 mt-2 font-semibold";
+      } else {
+        msgEl.textContent = "Conviene reforzar las definiciones, leyes y relaciones de fórmulas. ¡Usa el botón para repasar tus fallos!";
+        msgEl.className = "text-sm sm:text-base text-rose-400 mt-2 font-semibold";
+      }
+
+      const breakdownList = document.getElementById('chapter-breakdown-list');
+      breakdownList.innerHTML = '';
+
+      const evaluatedChapters = CHAPTERS.filter(c => chapterStats[c.id]);
+      evaluatedChapters.forEach(chap => {
+        const st = chapterStats[chap.id];
+        const chapPct = Math.round((st.correct / st.total) * 100);
+        const barColor = chapPct >= 80 ? 'bg-emerald-500' : chapPct >= 50 ? 'bg-amber-400' : 'bg-rose-500';
+        const textColor = chapPct >= 80 ? 'text-emerald-400' : chapPct >= 50 ? 'text-amber-400' : 'text-rose-400';
+
+        const row = document.createElement('div');
+        row.className = 'bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs sm:text-sm">
+            <span class="font-semibold text-slate-200">Cap. ${chap.id}: ${chap.title}</span>
+            <span class="font-bold ${textColor}">${st.correct}/${st.total} (${chapPct}%)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} transition-all duration-500" style="width: ${chapPct}%"></div>
+          </div>
+        `;
+        breakdownList.appendChild(row);
+      });
+    }
+
+    function retrySameChapters() {
+      startQuiz();
+    }
+
+    function goToMenu() {
+      showView('menu');
+    }
+
+    function showView(viewName) {
+      document.getElementById('view-menu').classList.toggle('hidden', viewName !== 'menu');
+      document.getElementById('view-quiz').classList.toggle('hidden', viewName !== 'quiz');
+      document.getElementById('view-results').classList.toggle('hidden', viewName !== 'results');
+      document.getElementById('btn-back-menu').classList.toggle('hidden', viewName === 'menu');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Inicializar al cargar la página
+    window.addEventListener('DOMContentLoaded', initMenu);
+  </script>
+</body>
+</html>
